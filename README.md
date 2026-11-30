@@ -42,3 +42,4 @@ Chưa đặt đủ 3 biến `MINI_*` ở bot chính thì tính năng này tự T
 ## Test
 
 `npm test` chạy test logic quyết định rời phòng (không cần token/mạng).
+# NhatMongMiniBot

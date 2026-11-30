@@ -1,0 +1,138 @@
+'use strict';
+// ===== NMB-mini — bot nhỏ CHỈ ngồi phòng voice =====
+// Bình thường service này TẮT. Bot chính (NhatMongBot) bật nó qua Railway API ngay trước khi reset lúc 3h sáng; nó vào phòng treo,
+// giữ chỗ trong lúc bot chính khởi động lại, rồi khi thấy bot chính quay lại phòng ổn định thì tự rời phòng + đăng xuất (hiện offline).
+// Bot chính sau đó tắt hẳn service này qua Railway API. Không có lệnh, không đọc tin nhắn, không HTTP — RAM rất nhỏ.
+const { Client, GatewayIntentBits, Options, Events } = require('discord.js');
+const { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
+const { decideRelease } = require('./logic');
+
+const TOKEN = process.env.DISCORD_TOKEN;
+const HOME = String(process.env.VOICE_HOME_CHANNEL_ID || '').trim();
+const MAIN_BOT_ID = String(process.env.MAIN_BOT_ID || '').trim();
+const STABLE_MS = Number(process.env.STABLE_MS) > 0 ? Number(process.env.STABLE_MS) : 45_000;
+const STRAY_MS = Number(process.env.STRAY_MS) > 0 ? Number(process.env.STRAY_MS) : 600_000;
+
+if (!TOKEN || !/^\d{5,}$/.test(HOME) || !/^\d{5,}$/.test(MAIN_BOT_ID)) {
+  console.error('Thiếu/sai ENV: cần DISCORD_TOKEN, VOICE_HOME_CHANNEL_ID, MAIN_BOT_ID (xem .env.example).');
+  process.exit(1);
+}
+
+const log = (text) => console.log(`[${new Date().toISOString()}] ${text}`);
+const msg = (e) => (e && e.message ? e.message : String(e));
+
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  makeCache: Options.cacheWithLimits({
+    MessageManager: 0, ThreadManager: 0, PresenceManager: 0, GuildBanManager: 0, GuildInviteManager: 0,
+    StageInstanceManager: 0, GuildScheduledEventManager: 0, AutoModerationRuleManager: 0, ReactionManager: 0,
+  }),
+});
+
+const state = { released: false, joinedAt: 0, mainInRoom: false, mainSince: 0, seenMainLeft: false };
+let guildId = '';
+let loopTimer = null;
+let failCount = 0;
+let busy = false;
+
+async function ensureInRoom() {
+  const channel = await client.channels.fetch(HOME);
+  if (!channel || !channel.isVoiceBased()) throw new Error(`VOICE_HOME_CHANNEL_ID (${HOME}) không phải kênh voice`);
+  guildId = channel.guild.id;
+  const existing = getVoiceConnection(guildId);
+  if (existing && existing.state.status === VoiceConnectionStatus.Ready && existing.joinConfig.channelId === HOME) return;
+  if (existing) existing.destroy();
+
+  const connection = joinVoiceChannel({
+    channelId: HOME,
+    guildId,
+    adapterCreator: channel.guild.voiceAdapterCreator,
+    selfDeaf: true, // chỉ giữ chỗ, không nghe/phát gì
+    selfMute: false,
+  });
+  connection.on(VoiceConnectionStatus.Disconnected, async () => {
+    try {
+      await Promise.race([
+        entersState(connection, VoiceConnectionStatus.Signalling, 5_000),
+        entersState(connection, VoiceConnectionStatus.Connecting, 5_000),
+      ]);
+    } catch {
+      if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy(); // vòng kiểm tra sẽ vào lại
+    }
+  });
+  await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
+  if (!state.joinedAt) log(`✅ Đã vào phòng voice ${HOME} — giữ chỗ cho bot chính.`);
+  state.joinedAt = state.joinedAt || Date.now();
+}
+
+async function tick() {
+  loopTimer = null;
+  if (state.released) return;
+  busy = true;
+  let delay = 30_000;
+  try {
+    await ensureInRoom();
+    failCount = 0;
+  } catch (error) {
+    failCount += 1;
+    delay = Math.min(5_000 * 2 ** (failCount - 1), 30_000);
+    console.error(`Lỗi vào voice (lần ${failCount}, thử lại sau ${Math.round(delay / 1000)}s): ${msg(error)}`);
+    const c = guildId && getVoiceConnection(guildId);
+    if (c) { try { c.destroy(); } catch { /* bỏ qua */ } }
+  } finally {
+    busy = false;
+  }
+  if (!state.released) loopTimer = setTimeout(tick, delay);
+}
+
+// Theo dõi bot chính trong phòng treo.
+function noteMain(inRoom) {
+  const now = Date.now();
+  if (inRoom && !state.mainInRoom) state.mainSince = now;
+  if (!inRoom && state.mainInRoom) state.seenMainLeft = true;
+  if (!inRoom && !state.joinedAt && !state.mainInRoom) state.seenMainLeft = true; // khởi động mà bot chính đang vắng sẵn
+  state.mainInRoom = inRoom;
+}
+
+client.on(Events.VoiceStateUpdate, (_old, next) => {
+  if (state.released || next.id !== MAIN_BOT_ID) return;
+  noteMain(next.channelId === HOME);
+});
+
+async function release(reason) {
+  if (state.released) return;
+  state.released = true;
+  log(`👋 Rời phòng và tắt: ${reason}.`);
+  if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+  try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }
+  await new Promise((r) => setTimeout(r, 1500));
+  try { await client.destroy(); } catch { /* bỏ qua */ } // đăng xuất -> bot hiện offline; tiến trình chờ bot chính tắt service
+  setInterval(() => {}, 60 * 60 * 1000); // giữ tiến trình sống tới khi service bị dừng (không tự thoát để Railway khỏi bật lại)
+}
+
+client.once(Events.ClientReady, async () => {
+  log(`Đã đăng nhập: ${client.user.tag}`);
+  try {
+    const channel = await client.channels.fetch(HOME);
+    const vs = channel && channel.guild ? channel.guild.voiceStates.cache.get(MAIN_BOT_ID) : null;
+    noteMain(Boolean(vs && vs.channelId === HOME));
+    if (state.mainInRoom) state.mainSince = Date.now();
+  } catch (error) { console.error('Không đọc được trạng thái bot chính lúc khởi động:', msg(error)); }
+  tick();
+  setInterval(() => {
+    const reason = decideRelease(state, Date.now(), { stableMs: STABLE_MS, strayMs: STRAY_MS });
+    if (reason) release(reason).catch(() => {});
+  }, 5_000).unref();
+});
+
+function shutdownNow(signal) {
+  log(`Nhận ${signal} — rời voice và thoát.`);
+  try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }
+  client.destroy().catch(() => {}).finally(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+process.on('SIGTERM', () => shutdownNow('SIGTERM'));
+process.on('SIGINT', () => shutdownNow('SIGINT'));
+process.on('unhandledRejection', (e) => console.error('unhandledRejection:', msg(e)));
+
+client.login(TOKEN).catch((error) => { console.error('Đăng nhập thất bại:', msg(error)); process.exit(1); });
