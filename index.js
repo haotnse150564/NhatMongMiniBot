@@ -105,7 +105,7 @@ function noteMain(inRoom) {
 // Bot chính đã rời phòng và bot nhỏ đang giữ phòng -> hả hê 1 câu (chỉ 1 lần mỗi lần chạy).
 let victorySaid = false;
 function maybeVictory() {
-  if (victorySaid || state.released || !state.joinedAt || state.mainInRoom || !state.seenMainLeft) return;
+  if (victorySaid || state.released || !state.joinedAt || state.mainInRoom || !state.seenMainLeft || banter.isVisit()) return; // lượt "ghé chơi": bot chính chỉ chớp rớt kết nối thì không hả hê
   victorySaid = true;
   // Bot chính nói câu "thua hiệp này" ngay trước khi thoát nên tin có thể tới trễ hơn sự kiện voice 1 chút -> đợi tối đa 1.5s để đáp đúng lời nó.
   say(client, 'victory', { context: () => waitMainLine({ since: state.joinedAt, maxAgeMs: 3 * 60 * 1000 }) }).catch(() => {});
@@ -146,7 +146,7 @@ async function release(reason) {
   log(`👋 Rời phòng và tắt: ${reason}.`);
   if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
   if (banter.wasActive()) await banter.waitGap(); // đã tám chuyện: câu chịu thua cũng cách câu chốt của bot chính >= 30s
-  if (state.seenMainLeft) await say(client, 'concede', { context: () => waitMainLine({ since: state.mainSince }, 2000) }); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
+  if (state.seenMainLeft) await say(client, banter.isVisit() ? 'visitEnd' : 'concede', { context: () => waitMainLine({ since: state.mainSince }, 2000) }); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
   try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }
   await new Promise((r) => setTimeout(r, 1500));
   try { await client.destroy(); } catch { /* bỏ qua */ } // đăng xuất -> bot hiện offline; tiến trình chờ bot chính tắt service

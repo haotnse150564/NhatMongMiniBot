@@ -58,6 +58,40 @@ const tickRelease = () => intervals.filter((i) => i.ms === 5_000).forEach((i) =>
   assert(connection && connection.joinConfig.channelId === HOME, 'bot nhỏ đã vào phòng');
   console.log('ok - bot nhỏ vào phòng giữ chỗ');
 
+  if (process.argv[2] === 'visit') { // kịch bản "ghé chơi" giữa ngày (node testIndex.js visit): bot chính vẫn ở phòng suốt, gọi bot nhỏ dậy khịa nhau
+    const chatMod = require('./chat');
+    const CHAT_CH = '1561280823947169893';
+    const mainMsg = (content, silent) => ({ author: { id: MAIN }, channelId: CHAT_CH, content, createdTimestamp: Date.now(), flags: silent ? { has: (f) => f === 4096 || f === 4 } : undefined });
+    const persona = chatMod.personaOf();
+    const n0 = chatSent.length;
+    handlers.msg(mainMsg('Nhóc nhỏ ơi dậy đi, chị lớn rảnh nên gọi ra khịa chơi nè!', true));
+    await sleep(80); assert.strictEqual(chatSent.length, n0, 'chưa tới GAP thì chưa đáp');
+    await sleep(150); assert.strictEqual(chatSent.length, n0 + 1, 'đáp 1 câu sau GAP');
+    assert(chatMod.LINES.visitBanter[persona].includes(chatSent[n0]), 'câu đáp lấy từ kho ghé chơi');
+    assert.strictEqual(chatFlags[chatFlags.length - 1], 4096, 'gửi im lặng');
+    // bot chính ở phòng ổn định lâu hơn STABLE_MS nhưng còn đang khịa -> không rời; rớt kết nối chớp nhoáng cũng KHÔNG hả hê
+    await sleep(400); tickRelease(); await sleep(50);
+    assert(connection && !destroyed, 'đang ghé chơi -> chưa rời');
+    emitMain(false); await sleep(20); emitMain(true); await sleep(60);
+    assert.strictEqual(chatSent.length, n0 + 1, 'bot chính chớp rớt phòng trong lúc ghé chơi: không nói câu victory');
+    handlers.msg(mainMsg('Chị lớn làm việc cả ngày mà vẫn xinh, nhóc ngủ cả ngày thì biết gì!', true));
+    await sleep(250); assert.strictEqual(chatSent.length, n0 + 2, 'đáp lượt 2');
+    // câu kết (tin thường) -> bot nhỏ chào cuối bằng câu visitEnd (cách >= GAP) rồi rời phòng + đăng xuất
+    const nPre = chatSent.length; const tDone = Date.now();
+    handlers.msg(mainMsg('Hết giờ chơi rồi nhóc, đi ngủ lại đi nha, lần sau chị gọi tiếp!', false));
+    await sleep(400); tickRelease(); await sleep(60);
+    await sleep(500);
+    assert.strictEqual(chatSent.length, nPre + 1, 'chào cuối 1 câu');
+    assert(chatMod.LINES.visitEnd[persona].includes(chatSent[nPre]), 'chào cuối lấy từ kho visitEnd (không phải câu chịu thua ngai vị)');
+    assert(chatFlags[chatFlags.length - 1] !== 4096, 'chào cuối là tin thường');
+    assert(Date.now() - tDone >= 145, 'chào cuối cách câu kết >= GAP');
+    await sleep(2000);
+    assert(connection === null && destroyed, 'chào cuối xong thì rời phòng + đăng xuất');
+    console.log('ok - ghé chơi: đáp đúng nhịp, không hả hê khi bot chính chớp rớt, câu kết -> chào cuối -> rời phòng');
+    console.log('Test index.js bot nhỏ (ghé chơi) đạt.');
+    process.exit(0);
+  }
+
   // Bot chính còn ở phòng nhưng chưa từng rời (chưa reset) -> không rời, không chat
   await sleep(400); tickRelease(); await sleep(50);
   assert(connection && !destroyed && chatSent.length === 0, 'chưa reset thì không rời, không chat');

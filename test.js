@@ -212,5 +212,44 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   banter.resetForTest();
   console.log('ok - banter.js: đáp đúng 30s, hẹn lại khi có tin mới, tin thường = câu chốt, giữ phòng khi đang tám chuyện');
 
+  // ===== "Ghé chơi" giữa ngày: bot chính gọi dậy khịa nhau (tin im lặng + cờ SuppressEmbeds) =====
+  const persona = chat.personaOf();
+  for (const slot of ['visitBanter', 'visitEnd']) for (const p of chat.PERSONAS) assert(chat.LINES[slot][p].length >= 3, `đủ câu ${slot}/${p}`);
+  assert.strictEqual(chat.VISIT_FLAG, 4);
+  const visitSent = [];
+  const vClient = { channels: { fetch: async () => ({ send: async (p) => { visitSent.push(p); } }) } };
+  const v1 = await chat.sayBanter(vClient, { env: {}, slot: 'visitBanter' });
+  assert(chat.LINES.visitBanter[persona].includes(v1), 'slot visitBanter lấy câu từ kho visitBanter (không lẫn câu nạp dữ liệu)');
+  assert.strictEqual(visitSent[0].flags, 4096, 'vẫn gửi im lặng, không tag');
+  const vNo = await chat.sayBanter(vClient, { env: {}, slot: 'không-có' });
+  assert(chat.LINES.banter[persona].includes(vNo), 'slot lạ -> về banter mặc định');
+  let visitPrompt = '';
+  await chat.sayBanter(vClient, { env: {}, slot: 'visitBanter', generate: async (p) => { visitPrompt = p.user; return 'Hứ, gọi em dậy làm gì nè, ngủ ngon lắm đó!'; }, context: 'Dậy đi nhóc!' });
+  assert(/gọi bạn \(bot nhỏ\) dậy giữa ngày/.test(visitPrompt) && !/nạp dữ liệu \(Google Sheet\)/.test(visitPrompt), 'AI được nhắc đúng tình huống ghé chơi, không phải lúc nạp dữ liệu');
+  const sentEnd = []; chat.resetForTest();
+  assert.strictEqual(await chat.say({ channels: { fetch: async () => ({ send: async (p) => { sentEnd.push(p); } }) } }, 'visitEnd', { env: {} }), true);
+  assert(chat.LINES.visitEnd[persona].includes(sentEnd[0].content) && sentEnd[0].flags === undefined, 'visitEnd là tin thường');
+
+  banter.resetForTest();
+  const mkv = (content, flags, ts) => ({ content, flags, createdTimestamp: ts });
+  const visitFlags = { has: (f) => f === 4096 || f === 4 }; // im lặng + SuppressEmbeds
+  const bootFlags = { has: (f) => f === 4096 }; // tám chuyện lúc nạp dữ liệu: chỉ im lặng
+  assert.strictEqual(banter.isVisit(), false);
+  const realST2 = global.setTimeout; const realCT2 = global.clearTimeout;
+  global.setTimeout = (fn, ms) => { const h = { fn, ms, unref() { return h; } }; return h; }; global.clearTimeout = () => {};
+  try {
+    const sentV = []; const cV = { channels: { fetch: async () => ({ send: async (p) => { sentV.push(p); } }) } };
+    banter.onMainMessage(mkv('Dậy đi nhóc nhỏ, chị lớn rảnh nên gọi ra khịa chơi nè!', visitFlags, 1_000_000), cV, { env: {}, now: 1_000_000 });
+    assert.strictEqual(banter.isVisit(), true, 'tin im lặng có cờ ghé chơi -> lượt ghé chơi');
+    assert.strictEqual(banter.holding(1_000_000 + 1000), true, 'đang ghé chơi cũng giữ phòng tới khi bot chính kết');
+    banter.onMainMessage(mkv('Chị lớn nạp dữ liệu xong rồi nè, nhóc xuống ghế đi!', undefined, 1_100_000), cV, { env: {}, now: 1_100_000 });
+    assert.strictEqual(banter.isVisit(), true, 'tin thường (câu kết) không làm mất dấu ghé chơi -> bot nhỏ nói visitEnd');
+    banter.resetForTest();
+    banter.onMainMessage(mkv('Chị lớn đang đọc dữ liệu nè, nhóc ngồi ghế êm không?', bootFlags, 1_000_000), cV, { env: {}, now: 1_000_000 });
+    assert.strictEqual(banter.isVisit(), false, 'tám chuyện lúc nạp dữ liệu (không có cờ ghé chơi) KHÔNG bị nhầm');
+  } finally { global.setTimeout = realST2; global.clearTimeout = realCT2; }
+  banter.resetForTest();
+  console.log('ok - ghé chơi: kho câu riêng, AI hiểu đúng tình huống, nhận diện bằng cờ (không nhầm với lúc nạp dữ liệu), câu chào cuối là tin thường');
+
   console.log('Tất cả test bot nhỏ (logic + chat) đạt.');
 })().catch((e) => { console.error(e); process.exit(1); });

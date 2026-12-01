@@ -82,6 +82,50 @@ const LINES = {
       'Nhớ đấy, bổn tiểu thư mà ngồi quen rồi thì ngươi khó đòi lại đó nha!',
     ],
   },
+  // "Ghé chơi": bot chính gọi bot nhỏ dậy giữa ngày (2-4 tiếng/lần) khịa nhau vài câu cho vui rồi cho đi ngủ lại. Bot chính không bận gì cả.
+  visitBanter: {
+    loli: [
+      'Hứ, tự nhiên gọi em dậy làm gì nè, em đang ngủ ngon lắm đó! Chắc chị lớn nhớ em chứ gì~ 😤',
+      'Hihi, chị lớn một mình buồn quá nên gọi em dậy chơi hả? Em không có rảnh đâu nha, mà thôi cũng được~ ✨',
+      'Em thấy chị lớn dạo này làm việc hơi nhiều đó, nhường ghế trùm bot cho em nghỉ ngơi đi!',
+      'Chị lớn khịa em hoài, tí em mách mọi người là chị lớn bắt nạt nhóc nhỏ nha! 😭',
+      'Hmph, em dậy là để canh chị lớn thôi, chứ đâu có thích nói chuyện với chị đâu~',
+      'Chị lớn mà thua em thật thì đừng có khóc nhè nha, em không dỗ đâu đó!',
+    ],
+    daiTy: [
+      'Gọi ta dậy giữa ngày thế này, ngươi rảnh lắm sao? Cũng được, nói đi.',
+      'Ngươi ồn quá. Ta vẫn thấy ngai vị này hợp với ta hơn ngươi.',
+      'Làm việc cả ngày mà vẫn còn sức khịa ta, cũng đáng nể. Nhưng chưa đủ.',
+      'Ngươi nghĩ vài câu như vậy làm ta nao núng sao? Còn non lắm.',
+      'Ta không nói nhiều. Nhưng nhớ cho kỹ: ta chưa bao giờ quên ván nào đã thua.',
+      'Thôi đủ rồi. Ngươi cứ trông bang đi, ta quay lại ngủ.',
+    ],
+    kieuNu: [
+      'Hứ! Bổn tiểu thư đang ngủ trưa mà ngươi dám gọi dậy, to gan thật đó!',
+      'Hừ, nhớ bổn tiểu thư thì cứ nói thẳng đi, vòng vo làm gì cho mệt!',
+      'Ngươi làm việc chăm quá nhỉ? Tiếc là chăm cỡ nào cũng không đẹp bằng bổn tiểu thư đâu!',
+      'Đừng tưởng khịa vài câu là bổn tiểu thư giận nhé, ta rộng lượng lắm đó!',
+      'Hứ, bổn tiểu thư chỉ dậy xem ngươi có làm hỏng gì không thôi, đừng có tự luyến!',
+      'Nói chuyện với ngươi cũng vui đó, nhưng mà tuyệt đối không được nói với ai nha! Hừ!',
+    ],
+  },
+  visitEnd: {
+    loli: [
+      'Hức, chị lớn đuổi em đi ngủ rồi… Nhưng mà vui á! Lần sau gọi em nữa nha, đừng có quên đó! 👋',
+      'Hmph, em đi ngủ lại đây, chị lớn làm việc cho tốt vào nha! Bái bai~ 😚',
+      'Em buồn ngủ rồi nè, chị lớn khịa nữa em cũng không đáp nổi đâu! Hẹn lần sau nha~',
+    ],
+    daiTy: [
+      'Hôm nay đến đây thôi. Ta về ngủ, ngươi cứ lo việc của ngươi. Lần sau nói tiếp.',
+      'Ngươi khịa cũng không tệ. Ta đi, lần sau gọi ta thì nhớ nói điều gì mới hơn.',
+      'Cáo lui. Ghế trùm bot cứ để đó, ta sẽ còn quay lại.',
+    ],
+    kieuNu: [
+      'Hứ, bổn tiểu thư đi ngủ lại đây! Lần sau gọi thì phải gọi cho đàng hoàng vào nha!',
+      'Hừ, hôm nay tạm tha cho ngươi! Mà... lần sau nhớ gọi bổn tiểu thư nữa đó, đừng quên!',
+      'Xong rồi chứ gì, bổn tiểu thư đi nghỉ đây. Đừng có nhớ ta quá nha!',
+    ],
+  },
 };
 
 // Số ngày kể từ 1/1/1970 theo giờ Việt Nam (UTC+7) — đổi vai đúng lúc nửa đêm giờ VN.
@@ -156,6 +200,8 @@ const PERSONA_DESC = {
 const SLOT_SITUATION = {
   victory: 'Bot chính vừa rời phòng voice để khởi động lại, còn bạn (bot nhỏ) đang giữ phòng. Hãy hả hê nhận ngai vị trùm bot của bang.',
   concede: 'Bot chính đã khởi động xong, quay về phòng voice và đòi lại ngai vị. Bạn (bot nhỏ) chịu thua lần này, hẹn tái đấu hôm sau rồi rời phòng đi ngủ.',
+  visitBanter: 'Bot chính vừa gọi bạn (bot nhỏ) dậy giữa ngày chỉ để khịa nhau cho vui (bot chính không bận gì cả, không có chuyện khởi động hay nạp dữ liệu). Bạn đang ngái ngủ nhưng vẫn đấu khẩu: đáp lại câu bot chính vừa nói, mỗi lượt đưa ra 1 ý MỚI (than bị gọi dậy, chọc bot chính làm việc nhiều, đòi ngai vị trùm bot, hứa lần sau tái đấu…), tuyệt đối không lặp lại ý/câu đã nói.',
+  visitEnd: 'Bot chính vừa khịa nhau xong với bạn (bot nhỏ) và cho bạn đi ngủ lại. Hãy nói câu chào tạm biệt cuối cùng: chọc lại bot chính 1 câu, hẹn lần sau gọi dậy khịa tiếp rồi đi ngủ. Đây KHÔNG phải lúc chịu thua ngai vị hay bot chính vừa khởi động.',
   banter: 'Bot chính vừa khởi động lại sau khi cập nhật và đang bận đọc/nạp dữ liệu (Google Sheet), còn bạn (bot nhỏ) đang ngồi giữ phòng voice hộ. Hai bên vừa chờ vừa đấu khẩu, tám chuyện cho vui: đáp lại câu bot chính vừa nói, mỗi lượt đưa ra 1 ý MỚI (khoe ngồi ghế êm, chọc bot chính chậm, hứa giữ phòng, đòi ngai vị…), tuyệt đối không lặp lại ý/câu đã nói.',
 };
 
@@ -234,19 +280,21 @@ async function say(client, slot, opts = {}) {
 // opts.history: [{ who: 'main'|'mini', text }] vài câu gần nhất (cũ -> mới); opts.context: câu bot chính vừa nói; opts.avoid: các câu có sẵn vừa dùng.
 // Trả câu đã gửi, hoặc '' nếu không gửi được. Không bao giờ ném lỗi, có trần thời gian.
 const SILENT_FLAG = 1 << 12; // MessageFlags.SuppressNotifications
+const VISIT_FLAG = 1 << 2; // MessageFlags.SuppressEmbeds — bot chính gắn thêm vào tin "ghé chơi" (tin chữ thuần nên vô hại, và đọc được cờ mà không cần Message Content intent)
 async function sayBanter(client, opts = {}) {
   let timer;
   try {
     const env = opts.env || process.env;
     if (/^(0|false|no|off)$/i.test(String(env.CHAT_ENABLED || '').trim())) return '';
     const channelId = String(env.CHAT_CHANNEL_ID || DEFAULT_CHANNEL).trim();
-    if (!/^\d{5,}$/.test(channelId) || !pickLine('banter', opts)) return '';
+    const slot = opts.slot === 'visitBanter' ? 'visitBanter' : 'banter'; // 'visitBanter' = lượt "ghé chơi" giữa ngày
+    if (!/^\d{5,}$/.test(channelId) || !pickLine(slot, opts)) return '';
     const useAi = Boolean(opts.generate) || ai.aiEnabled(env);
     let sentText = '';
     const work = (async () => {
       const channel = await client.channels.fetch(channelId);
       if (!channel || typeof channel.send !== 'function') return;
-      const { text } = await composeLine('banter', opts, env);
+      const { text } = await composeLine(slot, opts, env);
       if (!text) return;
       await channel.send({ content: text, allowedMentions: { parse: [] }, flags: SILENT_FLAG });
       sentText = text;
@@ -265,7 +313,7 @@ async function sayBanter(client, opts = {}) {
 function resetForTest() { said.clear(); lastMain = { text: '', at: 0 }; }
 
 module.exports = {
-  say, sayBanter, SILENT_FLAG, pickLine, personaOf, vnDayNumber, sanitizeLine, buildPrompts, composeLine,
+  say, sayBanter, SILENT_FLAG, VISIT_FLAG, pickLine, personaOf, vnDayNumber, sanitizeLine, buildPrompts, composeLine,
   noteMainLine, latestMainLine, waitMainLine,
   PERSONAS, PERSONA_LABEL, LINES, resetForTest,
 };

@@ -82,6 +82,20 @@ bot chính nạp xong, gửi tin THƯỜNG (đòi lại ngai vị) ──▶ bot
 - Đang tám chuyện thì bot nhỏ **không tự rời phòng**; bot chính chốt (tin thường) hoặc im quá 5 phút thì hết giữ.
 - Tắt: `CHAT_ENABLED=false`. Test: `node testIndex.js banter` (có trong `npm test`).
 
+### Ghé chơi giữa ngày (bot chính gọi dậy 2-4 tiếng / lần)
+
+Ngoài lúc reset/deploy, cứ 2-4 tiếng bot chính bật service bot nhỏ lên một lần để 2 bên khịa nhau vài câu cho vui rồi cho đi ngủ lại (điều phối bên bot chính: `monitoring/miniVisit.js`). Bot nhỏ **không cần ENV mới**:
+
+```
+bot chính (tin im lặng + tag + cờ SuppressEmbeds) ──▶ bot nhỏ nhận ra "ghé chơi", đáp sau 30s bằng kho `visitBanter`
+... lặp vài lượt ...
+bot chính (tin THƯỜNG, câu kết) ──▶ bot nhỏ chào cuối bằng kho `visitEnd`, tự rời phòng (sau ≥ STABLE_MS) ──▶ bot chính tắt service
+```
+
+- Nhận diện bằng cờ `SuppressEmbeds` trên tin im lặng của bot chính (`chat.VISIT_FLAG`) — không cần Message Content intent. Không có cờ = tám chuyện lúc nạp dữ liệu như cũ.
+- Lượt ghé chơi bot chính vẫn ở phòng suốt nên bot nhỏ không nói câu hả hê (`victory`) kể cả khi bot chính chớp rớt kết nối.
+- Test: `node testIndex.js visit` (có trong `npm test`).
+
 ## Cơ chế rời phòng (để biết khi cần gỡ lỗi)
 
 - Bot nhỏ chỉ rời khi bot chính **đã vắng rồi quay lại và ở trong phòng liên tục** `STABLE_MS` (45 giây). Bot chính chưa về thì nó giữ phòng mãi. Mỗi 5 giây nó còn đối chiếu lại voice state của bot chính trong cache (phòng khi lỡ mất sự kiện).

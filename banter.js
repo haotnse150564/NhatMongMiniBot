@@ -11,10 +11,12 @@
 const chat = require('./chat');
 
 const SILENT_FLAG = chat.SILENT_FLAG;
+const VISIT_FLAG = chat.VISIT_FLAG;
 const STALE_MS = 5 * 60 * 1000;
 const HISTORY_KEEP = 6;
 
-const st = { active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, timer: null, history: [], recent: [], replies: 0, busy: false };
+// visit: tin im lặng gần nhất của bot chính có cờ "ghé chơi" (bot chính gọi dậy giữa ngày để khịa nhau, KHÔNG phải lúc nạp dữ liệu).
+const st = { visit: false, active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, timer: null, history: [], recent: [], replies: 0, busy: false };
 
 let gapOverride = null; // chỉ để test
 function gapMs(env = process.env) {
@@ -34,6 +36,17 @@ function isSilent(m) {
   } catch { return false; }
 }
 
+// Tin này có cờ "ghé chơi" (SuppressEmbeds) không?
+function hasFlag(m, flag) {
+  try {
+    const f = m && m.flags;
+    if (!f) return false;
+    if (typeof f.has === 'function') return Boolean(f.has(flag));
+    const bits = typeof f === 'object' ? Number(f.bitfield) : Number(f);
+    return Number.isFinite(bits) && (bits & flag) === flag;
+  } catch { return false; }
+}
+
 function pushHistory(who, text) {
   const t = String(text || '').trim();
   if (!t) return;
@@ -49,7 +62,7 @@ async function replyNow(client, opts) {
   st.busy = true;
   try {
     const lastMain = [...st.history].reverse().find((h) => h.who === 'main');
-    const text = await chat.sayBanter(client, { ...opts, history: st.history.slice(), context: lastMain ? lastMain.text : '', avoid: st.recent.slice() });
+    const text = await chat.sayBanter(client, { ...opts, slot: st.visit ? 'visitBanter' : 'banter', history: st.history.slice(), context: lastMain ? lastMain.text : '', avoid: st.recent.slice() });
     if (text) {
       st.lastOwnAt = Date.now();
       st.replies += 1;
@@ -77,6 +90,7 @@ function onMainMessage(m, client, opts = {}) {
       return;
     }
     if (!st.active) { st.active = true; st.firstAt = ts; }
+    st.visit = hasFlag(m, VISIT_FLAG); // mỗi tin tự quyết: tin tám chuyện lúc nạp dữ liệu không có cờ này nên không bị nhầm
     st.done = false;
     st.lastMainAt = ts;
     pushHistory('main', chat.sanitizeLine(m.content));
@@ -94,6 +108,7 @@ function holding(now = Date.now()) {
   return st.active && !st.done && now - st.lastMainAt < STALE_MS;
 }
 const wasActive = () => st.active;
+const isVisit = () => st.visit; // đang là lượt "ghé chơi" giữa ngày (bot chính vẫn ở phòng, không có reset/deploy)
 // Đợi đủ 30s kể từ tin gần nhất (câu chốt của bot chính / tin của chính mình) — để câu chịu thua cũng không dồn tin. Không bao giờ ném lỗi.
 async function waitGap(env = process.env) {
   const ms = Math.max(st.doneAt, st.lastOwnAt) + gapMs(env) - Date.now();
@@ -101,6 +116,6 @@ async function waitGap(env = process.env) {
 }
 const firstAt = () => st.firstAt;
 function stop() { clearTimer(); st.done = true; } // bot nhỏ sắp rời/tắt: huỷ lượt đáp đang chờ
-function resetForTest() { clearTimer(); gapOverride = null; Object.assign(st, { active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, history: [], recent: [], replies: 0, busy: false }); }
+function resetForTest() { clearTimer(); gapOverride = null; Object.assign(st, { visit: false, active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, history: [], recent: [], replies: 0, busy: false }); }
 
-module.exports = { onMainMessage, holding, wasActive, firstAt, waitGap, stop, isSilent, gapMs, resetForTest, _setGapForTest: (ms) => { gapOverride = ms; }, _state: st };
+module.exports = { onMainMessage, holding, wasActive, isVisit, firstAt, waitGap, stop, isSilent, gapMs, resetForTest, _setGapForTest: (ms) => { gapOverride = ms; }, _state: st };
