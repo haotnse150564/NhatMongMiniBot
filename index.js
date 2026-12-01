@@ -3,9 +3,12 @@
 // Bình thường service này TẮT. Bot chính (NhatMongBot) bật nó qua Railway API ngay trước khi reset lúc 3h sáng; nó vào phòng treo,
 // giữ chỗ trong lúc bot chính khởi động lại, rồi khi thấy bot chính quay lại phòng ổn định thì tự rời phòng + đăng xuất (hiện offline).
 // Bot chính sau đó tắt hẳn service này qua Railway API. Không có lệnh, không đọc tin nhắn, không HTTP — RAM rất nhỏ.
+// Quy tắc: phòng luôn có ít nhất 1 bot -> chỉ rời khi THẤY bot chính đã ở lại phòng ổn định (xem logic.js); bot chính chưa về thì giữ phòng mãi.
+// Chat "đấu ngai vị" với bot chính (chat.js) là tính năng cho vui, lỗi gì cũng bỏ qua, không ảnh hưởng việc giữ phòng.
 const { Client, GatewayIntentBits, Options, Events } = require('discord.js');
 const { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
 const { decideRelease } = require('./logic');
+const { say } = require('./chat');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const HOME = String(process.env.VOICE_HOME_CHANNEL_ID || '').trim();
@@ -63,6 +66,7 @@ async function ensureInRoom() {
   await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
   if (!state.joinedAt) log(`✅ Đã vào phòng voice ${HOME} — giữ chỗ cho bot chính.`);
   state.joinedAt = state.joinedAt || Date.now();
+  maybeVictory();
 }
 
 async function tick() {
@@ -92,6 +96,26 @@ function noteMain(inRoom) {
   if (!inRoom && state.mainInRoom) state.seenMainLeft = true;
   if (!inRoom && !state.joinedAt && !state.mainInRoom) state.seenMainLeft = true; // khởi động mà bot chính đang vắng sẵn
   state.mainInRoom = inRoom;
+  maybeVictory();
+}
+
+// Bot chính đã rời phòng và bot nhỏ đang giữ phòng -> hả hê 1 câu (chỉ 1 lần mỗi lần chạy).
+let victorySaid = false;
+function maybeVictory() {
+  if (victorySaid || state.released || !state.joinedAt || state.mainInRoom || !state.seenMainLeft) return;
+  victorySaid = true;
+  say(client, 'victory').catch(() => {});
+}
+
+// Phòng hờ lỡ mất sự kiện VoiceStateUpdate: đối chiếu lại với cache voice state của server mỗi vòng kiểm tra.
+function syncMainFromCache() {
+  try {
+    const guild = guildId && client.guilds.cache.get(guildId);
+    if (!guild) return;
+    const vs = guild.voiceStates.cache.get(MAIN_BOT_ID);
+    const inRoom = Boolean(vs && vs.channelId === HOME);
+    if (inRoom !== state.mainInRoom) noteMain(inRoom);
+  } catch { /* bỏ qua */ }
 }
 
 client.on(Events.VoiceStateUpdate, (_old, next) => {
@@ -104,6 +128,7 @@ async function release(reason) {
   state.released = true;
   log(`👋 Rời phòng và tắt: ${reason}.`);
   if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+  if (state.seenMainLeft) await say(client, 'concede'); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
   try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }
   await new Promise((r) => setTimeout(r, 1500));
   try { await client.destroy(); } catch { /* bỏ qua */ } // đăng xuất -> bot hiện offline; tiến trình chờ bot chính tắt service
@@ -120,6 +145,7 @@ client.once(Events.ClientReady, async () => {
   } catch (error) { console.error('Không đọc được trạng thái bot chính lúc khởi động:', msg(error)); }
   tick();
   setInterval(() => {
+    syncMainFromCache();
     const reason = decideRelease(state, Date.now(), { stableMs: STABLE_MS, strayMs: STRAY_MS });
     if (reason) release(reason).catch(() => {});
   }, 5_000).unref();

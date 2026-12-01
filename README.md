@@ -32,14 +32,34 @@ Bình thường **service này TẮT**. Bot chính tự bật nó, đợi nó v�
 
 Chưa đặt đủ 3 biến `MINI_*` ở bot chính thì tính năng này tự TẮT, bot chính reset 3h như bình thường (không có bot nhỏ).
 
+## Quy tắc "phòng luôn có ít nhất 1 bot"
+
+- **Trước reset:** bot chính chỉ reset khi THẤY bot nhỏ đang ở trong phòng (kể cả reset sớm khi RAM ≥ 1GB). Không thấy → không reset, báo kênh cảnh báo RAM rồi thử lại.
+- **Sau reset:** bot nhỏ chỉ rời khi thấy bot chính đã ở lại phòng ổn định; bot chính chỉ tắt service bot nhỏ khi bot chính đang ở phòng (kiểm lại ngay trước khi tắt). Bot chính chưa về thì bot nhỏ giữ phòng mãi.
+- Bot nhỏ không chịu ngủ → 2 bot cùng ở phòng (chấp nhận được). Cấm: cả 2 cùng rời / phòng trống.
+
+## Chat "đấu ngai vị" (cho vui)
+
+Bot nhỏ và bot chính như 2 đối thủ giành ngôi trùm bot của bang, chat ở kênh `1561280823947169893` (giọng nữ, mỗi ngày 1 vai: loli / đại tỷ / tiểu thư kiêu ngạo, 2 bot luôn lệch vai nhau):
+
+```
+bot chính sắp reset        -> bot chính: "thua hiệp này" (bên bot chính)
+bot chính rời phòng        -> bot nhỏ  : hả hê, nhận ngai vị         (victory)
+bot chính về phòng         -> bot chính: đòi lại ngai vị             (bên bot chính)
+bot chính ở lại ổn định    -> bot nhỏ  : chịu thua, hẹn mai rồi rời  (concede)
+```
+
+Bot nhỏ chỉ cần quyền **Xem kênh + Gửi tin nhắn** ở kênh chat (thiếu quyền thì chỉ bỏ qua câu chat, vẫn giữ phòng bình thường). Không đọc tin nhắn, không tag ai.
+Tắt bằng `CHAT_ENABLED=false`, đổi kênh bằng `CHAT_CHANNEL_ID`.
+
 ## Cơ chế rời phòng (để biết khi cần gỡ lỗi)
 
-- Bot nhỏ chỉ rời khi bot chính **đã vắng rồi quay lại và ở trong phòng liên tục** `STABLE_MS` (45 giây). Bot chính chưa về thì nó giữ phòng mãi.
+- Bot nhỏ chỉ rời khi bot chính **đã vắng rồi quay lại và ở trong phòng liên tục** `STABLE_MS` (45 giây). Bot chính chưa về thì nó giữ phòng mãi. Mỗi 5 giây nó còn đối chiếu lại voice state của bot chính trong cache (phòng khi lỡ mất sự kiện).
 - Phòng hờ: nếu bot nhỏ bị bật nhầm (vd deploy lại) mà bot chính vẫn ở phòng suốt, nó rời sau `STRAY_MS` (10 phút).
 - Rời xong nó đăng xuất (hiện offline) nhưng tiến trình vẫn chờ bot chính dừng service qua Railway API (cố ý không tự thoát để Railway khỏi bật lại).
 - Không có lệnh, không đọc tin nhắn, không mở cổng HTTP.
 
 ## Test
 
-`npm test` chạy test logic quyết định rời phòng (không cần token/mạng).
+`npm test` chạy test logic rời phòng, chat đấu ngai vị và luồng thật của `index.js` với discord.js giả (không cần token/mạng).
 # NhatMongMiniBot
