@@ -20,7 +20,8 @@ const intervals = [];
 
 const guild = { id: 'g1', voiceStates: { cache: voiceStates }, voiceAdapterCreator: () => {} };
 const homeChannel = { id: HOME, guild, isVoiceBased: () => true };
-const chatChannel = { send: async (p) => { chatSent.push(p.content); log.push('chat'); } };
+const chatFlags = [];
+const chatChannel = { send: async (p) => { chatSent.push(p.content); chatFlags.push(p.flags); log.push('chat'); } };
 const fakeClient = {
   user: { tag: 'mini#0001' },
   guilds: { cache: new Map([['g1', guild]]) },
@@ -30,7 +31,7 @@ const fakeClient = {
 };
 const origLoad = Module._load;
 Module._load = function (request, parent, ...rest) {
-  if (request === 'discord.js') return { Client: function () { return fakeClient; }, GatewayIntentBits: {}, Options: { cacheWithLimits: () => ({}) }, Events: { ClientReady: 'ready', VoiceStateUpdate: 'vsu' } };
+  if (request === 'discord.js') return { Client: function () { return fakeClient; }, GatewayIntentBits: {}, Options: { cacheWithLimits: () => ({}) }, Events: { ClientReady: 'ready', VoiceStateUpdate: 'vsu', MessageCreate: 'msg' } };
   if (request === '@discordjs/voice') return {
     VoiceConnectionStatus: { Ready: 'ready', Disconnected: 'dc', Signalling: 'sig', Connecting: 'con', Destroyed: 'destroyed' },
     entersState: async (c) => c,
@@ -43,6 +44,8 @@ const realSetInterval = global.setInterval;
 global.setInterval = (fn, ms) => { const h = { unref() { return h; } }; intervals.push({ fn, ms }); return h; };
 
 require('./index.js');
+const banter = require('./banter');
+banter._setGapForTest(150); // thu nhỏ 30s -> 150ms để test chạy nhanh
 
 const state = (inRoom) => { if (inRoom) voiceStates.set(MAIN, { channelId: HOME }); else voiceStates.delete(MAIN); };
 const emitMain = (inRoom) => { state(inRoom); handlers.vsu(null, { id: MAIN, channelId: inRoom ? HOME : null }); };
@@ -82,7 +85,48 @@ const tickRelease = () => intervals.filter((i) => i.ms === 5_000).forEach((i) =>
   assert(connection && !destroyed, 'cache nói bot chính đã vắng -> không rời dù event cũ nói ở phòng');
   console.log('ok - đối chiếu cache chống mất sự kiện');
 
-  // Bot chính về ổn định -> concede 1 câu rồi rời, đăng xuất
+  if (process.argv[2] === 'banter') { // kịch bản tám chuyện (chạy riêng: node testIndex.js banter) — dùng chung phần dựng ở trên
+  // ===== Tám chuyện: bot chính về phòng nhưng còn BẬN nạp dữ liệu (gửi tin im lặng) -> bot nhỏ đáp đúng sau GAP và KHÔNG rời =====
+  const CHAT_CH = '1561280823947169893';
+  const mainMsg = (content, silent) => ({ author: { id: MAIN }, channelId: CHAT_CH, content, createdTimestamp: Date.now(), flags: silent ? { has: (f) => f === 4096 } : undefined });
+  emitMain(true);
+  const nBefore = chatSent.length;
+  handlers.msg({ author: { id: '999' }, channelId: CHAT_CH, content: 'người khác nói', createdTimestamp: Date.now() }); // tin người khác -> bỏ qua
+  handlers.msg({ author: { id: MAIN }, channelId: '123456789012345678', content: 'kênh khác', createdTimestamp: Date.now(), flags: { has: () => true } }); // kênh khác -> bỏ qua
+  await sleep(100); assert.strictEqual(chatSent.length, nBefore, 'tin người khác / kênh khác không kích hoạt tám chuyện');
+  const t0 = Date.now();
+  handlers.msg(mainMsg('Chị lớn đang đọc dữ liệu nè, nhóc ngồi ghế êm không?', true));
+  await sleep(80); assert.strictEqual(chatSent.length, nBefore, 'chưa tới GAP thì chưa đáp');
+  await sleep(150); assert.strictEqual(chatSent.length, nBefore + 1, 'đáp 1 câu sau GAP');
+  assert(Date.now() - t0 >= 145, 'đáp không sớm hơn GAP'); assert.strictEqual(chatFlags[chatFlags.length - 1], 4096, 'tin tám chuyện gửi im lặng');
+  // bot chính ổn định lâu hơn STABLE_MS nhưng còn tám chuyện -> KHÔNG rời
+  await sleep(400); tickRelease(); await sleep(50);
+  assert(connection && !destroyed, 'đang tám chuyện (bot chính bận) -> bot nhỏ giữ phòng dù bot chính đã ở phòng ổn định');
+  handlers.msg(mainMsg('Nhóc nhỏ ơi, chị còn đọc tiếp nè, đừng có ngủ quên nha!', true));
+  await sleep(250); assert.strictEqual(chatSent.length, nBefore + 2, 'đáp lượt 2');
+  await sleep(300); tickRelease(); await sleep(50);
+  assert(connection && !destroyed, 'vẫn giữ phòng');
+  console.log('ok - tám chuyện: đáp đúng nhịp, im lặng, bỏ qua tin lạ, bot nhỏ giữ phòng khi bot chính còn bận');
+
+  // Bot chính nạp xong, gửi câu thường (đòi lại ngai vị) -> huỷ lượt đáp, bot nhỏ chịu thua (cách câu chốt >= GAP) rồi rời
+  const nPre = chatSent.length;
+  const tDone = Date.now();
+  handlers.msg(mainMsg('Chị lớn nạp xong rồi, nhóc xuống ghế đi nha!', false));
+  await sleep(30); tickRelease(); await sleep(60);
+  assert.strictEqual(chatSent.length, nPre, 'chưa tới GAP thì chưa chịu thua');
+  assert(connection && !destroyed, 'đang đợi đủ GAP trước câu chịu thua');
+  await sleep(400);
+  assert.strictEqual(chatSent.length, nPre + 1, 'concede 1 câu');
+  assert(chatFlags[chatFlags.length - 1] !== 4096, 'câu chịu thua là tin thường (không im lặng)');
+  assert(Date.now() - tDone >= 145, 'câu chịu thua cách câu chốt >= GAP');
+  await sleep(2000);
+  assert(connection === null && destroyed, 'chịu thua xong thì rời phòng + đăng xuất');
+  console.log('ok - bot chính nạp xong (tin thường): bot nhỏ chịu thua sau GAP rồi rời phòng');
+  console.log('Test index.js bot nhỏ (tám chuyện) đạt.');
+  process.exit(0);
+  }
+
+  // Bot chính về ổn định -> concede 1 câu rồi rời, đăng xuất (kịch bản KHÔNG tám chuyện)
   emitMain(true); await sleep(400); tickRelease();
   await sleep(2300);
   assert.strictEqual(chatSent.length, 2, 'concede 1 câu');

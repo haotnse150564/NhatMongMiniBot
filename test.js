@@ -120,5 +120,97 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   assert.strictEqual(decideRelease(flap, 530_000 + 30_000, cfg), null, 'vừa rớt-về lại thì đếm lại từ đầu');
   console.log('ok - logic rời phòng: chỉ rời khi bot chính ở lại ổn định');
 
+
+  // ===== Tám chuyện lúc bot chính bận nạp dữ liệu (chat.sayBanter + banter.js) =====
+  // kho câu banter đủ, không tag ai
+  for (const persona of chat.PERSONAS) {
+    const arr = chat.LINES.banter[persona];
+    assert(arr.length >= 6, `banter/${persona}`);
+    for (const line of arr) { assert(line.trim().length > 10 && line.length < 300, line); assert(!/@|<@|everyone|here/.test(line), line); }
+  }
+  // pickLine tránh câu vừa nói
+  const pp = chat.personaOf(day0);
+  const allB = chat.LINES.banter[pp];
+  for (let i = 0; i < 40; i += 1) assert(!allB.slice(0, 5).includes(chat.pickLine('banter', { now: day0, avoid: allB.slice(0, 5) })), 'tránh câu vừa dùng');
+  assert(allB.includes(chat.pickLine('banter', { now: day0, avoid: allB })), 'hết câu mới để tránh thì vẫn chọn được');
+  console.log('ok - kho câu tám chuyện đủ, tránh câu vừa nói');
+
+  // sayBanter: gửi IM LẶNG (flags 4096), không tag ai, lặp lại được, AI nhận lịch sử hội thoại
+  chat.resetForTest();
+  const sentB = [];
+  const bClient = { channels: { fetch: async () => ({ send: async (p) => { sentB.push(p); } }) } };
+  let bPrompt = null;
+  const t1b = await chat.sayBanter(bClient, { env: {}, context: 'Chị lớn đang đọc dữ liệu nè!', history: [{ who: 'main', text: 'Chị lớn đang đọc dữ liệu nè!' }], generate: async (p) => { bPrompt = p; return 'Chị cứ đọc đi, ghế này em giữ ấm cho nha!'; } });
+  assert.strictEqual(t1b, 'Chị cứ đọc đi, ghế này em giữ ấm cho nha!');
+  assert.strictEqual(sentB[0].flags, 4096, 'gửi im lặng (SuppressNotifications)');
+  assert.deepStrictEqual(sentB[0].allowedMentions, { parse: [] });
+  assert(bPrompt.user.includes('Đoạn hội thoại gần đây') && bPrompt.user.includes('đang đọc dữ liệu') && /ý MỚI/.test(bPrompt.user), 'AI nhận lịch sử + tình huống tám chuyện');
+  const t2b = await chat.sayBanter(bClient, { env: {}, generate: async () => 'Hừ, chậm quá đi mất thôi à nha chị lớn ơi!' });
+  assert(t2b && sentB.length === 2, 'tám chuyện lặp lại được nhiều lần (khác say(): không giới hạn 1 lần)');
+  // AI lỗi/rác -> câu có sẵn, và tránh câu vừa nói
+  const t3b = await chat.sayBanter(bClient, { env: {}, generate: async () => { throw new Error('quota'); }, avoid: allB.slice(0, 5) });
+  assert.strictEqual(t3b, allB[5], 'AI lỗi -> câu có sẵn còn lại (tránh 5 câu vừa nói)');
+  // tắt bằng ENV / kênh sai / lỗi gửi -> '' không ném lỗi
+  assert.strictEqual(await chat.sayBanter(bClient, { env: { CHAT_ENABLED: 'false' } }), '');
+  assert.strictEqual(await chat.sayBanter(bClient, { env: { CHAT_CHANNEL_ID: 'abc' } }), '');
+  assert.strictEqual(await chat.sayBanter({ channels: { fetch: async () => { throw new Error('Missing Access'); } } }, { env: {} }), '');
+  console.log('ok - sayBanter: im lặng, không tag, lặp lại được, AI/lỗi đều an toàn');
+
+  // banter.js: nhận diện tin im lặng, hẹn đáp đúng 30s, tin thường = câu chốt
+  const banter = require('./banter');
+  banter.resetForTest(); chat.resetForTest();
+  const silent = { has: (f) => f === 4096 };
+  const mk = (content, flags, ts) => ({ content, flags, createdTimestamp: ts });
+  assert.strictEqual(banter.isSilent(mk('x', silent)), true);
+  assert.strictEqual(banter.isSilent(mk('x', undefined)), false);
+  assert.strictEqual(banter.isSilent(mk('x', { has: () => false })), false);
+  assert.strictEqual(banter.isSilent(mk('x', { bitfield: 4096 })), true, 'dạng bitfield cũng nhận');
+  assert.strictEqual(banter.isSilent(mk('x', 4096 | 64)), true, 'dạng số cũng nhận');
+  assert.strictEqual(banter.gapMs({ BANTER_GAP_MS: '1000' }), 30_000, 'không cho đặt dưới 30 giây');
+  assert.strictEqual(banter.gapMs({}), 30_000);
+
+  const realST = global.setTimeout; const timers = [];
+  global.setTimeout = (fn, ms) => { const h = { fn, ms, unref() { return h; } }; timers.push(h); return h; };
+  const realCT = global.clearTimeout; global.clearTimeout = (h) => { if (h) h.cancelled = true; };
+  try {
+    const sentX = [];
+    const xClient = { channels: { fetch: async () => ({ send: async (p) => { sentX.push(p); } }) } };
+    const NOW = 1_000_000;
+    let doneCalls = 0;
+    const o = { env: {}, now: NOW, onDone: () => { doneCalls += 1; } };
+    // tin thường khi CHƯA tám chuyện (vd câu "thua hiệp này") -> bỏ qua, không hẹn đáp
+    banter.onMainMessage(mk('Hừ, thua hiệp này rồi nha các bạn ơi!', undefined, NOW), xClient, o);
+    assert.strictEqual(timers.length, 0); assert.strictEqual(banter.holding(NOW), false); assert.strictEqual(doneCalls, 0);
+    // tin im lặng -> hẹn đáp đúng (tin + 30s)
+    banter.onMainMessage(mk('Chị lớn đang đọc dữ liệu nè, nhóc ngồi ghế êm không?', silent, NOW), xClient, o);
+    assert.strictEqual(timers.length, 1); assert.strictEqual(timers[0].ms, 30_000, 'đáp đúng 30s sau tin của bot chính');
+    assert.strictEqual(banter.holding(NOW + 1000), true, 'đang tám chuyện -> giữ phòng');
+    assert.strictEqual(banter.holding(NOW + 6 * 60_000), false, 'quá 5 phút không có tin nào -> hết giữ (phòng hờ bot chính chết)');
+    // tin đến trễ hơn (tin tạo lúc NOW-10s, nhận lúc NOW) -> đáp sau 20s, KHÔNG phải 30s
+    banter.resetForTest();
+    banter.onMainMessage(mk('Chị lớn nạp tiếp nè, nhóc đợi nha!', silent, NOW - 10_000), xClient, { ...o, now: NOW });
+    assert.strictEqual(timers[timers.length - 1].ms, 20_000, 'tính 30s từ lúc bot chính nói');
+    // tới giờ -> bot nhỏ đáp 1 câu im lặng
+    timers[timers.length - 1].fn(); await new Promise((r) => realST(r, 30));
+    assert.strictEqual(sentX.length, 1); assert.strictEqual(sentX[0].flags, 4096);
+    // tin mới đến khi đang chờ -> hẹn lại (không đáp 2 lần)
+    banter.onMainMessage(mk('Nhóc nhỏ im re vậy, ghế êm quá ngủ quên rồi hả?', silent, NOW + 60_000), xClient, { ...o, now: NOW + 60_000 });
+    const t1 = timers[timers.length - 1];
+    banter.onMainMessage(mk('Chị lớn nói tiếp này, đừng giả vờ ngủ nha nhóc!', silent, NOW + 61_000), xClient, { ...o, now: NOW + 61_000 });
+    assert(t1.cancelled, 'lượt đáp cũ bị huỷ khi có tin mới');
+    // câu chốt (tin thường) -> huỷ lượt đáp đang chờ, gọi onDone đúng 1 lần, hết giữ phòng
+    const t2 = timers[timers.length - 1];
+    banter.onMainMessage(mk('Chị lớn nạp xong rồi, nhóc xuống ghế đi nha!', undefined, NOW + 70_000), xClient, o);
+    assert(t2.cancelled, 'câu chốt huỷ lượt đáp'); assert.strictEqual(doneCalls, 1);
+    banter.onMainMessage(mk('Thêm 1 tin thường nữa của bot chính ở kênh này nè', undefined, NOW + 71_000), xClient, o);
+    assert.strictEqual(doneCalls, 1, 'onDone chỉ 1 lần'); assert.strictEqual(banter.holding(NOW + 72_000), false);
+    // CHAT_ENABLED=false -> không hẹn đáp
+    banter.resetForTest(); const n0 = timers.length;
+    banter.onMainMessage(mk('Chị lớn đang đọc dữ liệu nè, nhóc ngồi ghế êm không?', silent, NOW), xClient, { ...o, env: { CHAT_ENABLED: 'false' } });
+    assert.strictEqual(timers.length, n0); assert.strictEqual(banter.holding(NOW), false);
+  } finally { global.setTimeout = realST; global.clearTimeout = realCT; }
+  banter.resetForTest();
+  console.log('ok - banter.js: đáp đúng 30s, hẹn lại khi có tin mới, tin thường = câu chốt, giữ phòng khi đang tám chuyện');
+
   console.log('Tất cả test bot nhỏ (logic + chat) đạt.');
 })().catch((e) => { console.error(e); process.exit(1); });

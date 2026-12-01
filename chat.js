@@ -6,6 +6,7 @@
 // Giọng điệu: nữ, mỗi ngày 1 vai (loli / đại tỷ / tiểu thư kiêu ngạo). Bot nhỏ dùng vai LỆCH 1 so với bot chính nên cùng 1 ngày 2 bot luôn khác vai.
 // Chỉ cần quyền Xem kênh + Gửi tin nhắn ở kênh chat; KHÔNG đọc tin nhắn, KHÔNG tag ai. Lỗi gì cũng bỏ qua, tối đa 4 giây.
 // ENV: CHAT_ENABLED=false để tắt; CHAT_CHANNEL_ID (mặc định 1561280823947169893, cùng kênh với bot chính).
+// Tám chuyện lúc bot chính bận nạp dữ liệu: xem banter.js (bot nhỏ đáp đúng 30 giây sau mỗi câu tám chuyện của bot chính) + sayBanter() ở dưới.
 // AI: có GEMINI_API_KEY thì câu thoại do Gemini viết theo vai trong ngày và phản ứng lại câu gần nhất của BOT CHÍNH (index.js ghi lại qua noteMainLine;
 //     bot chính tag bot nhỏ nên bot nhỏ đọc được nội dung mà không cần bật Message Content intent). AI lỗi/quá 5 giây -> dùng câu có sẵn (LINES). Tắt AI: CHAT_AI=false.
 
@@ -54,6 +55,33 @@ const LINES = {
       'Hứ, ghế đó ta ngồi chán rồi nên mới trả đó! Mai thấy ta thì liệu hồn nha!',
     ],
   },
+  // Lúc bot chính đang bận nạp dữ liệu, bot nhỏ ngồi giữ phòng: đáp lại lời bot chính (mỗi lần 1 câu, lặp lại nhiều lần, cách nhau 30s).
+  banter: {
+    loli: [
+      'Hihi, chị lớn cứ từ từ đọc nha, em ngồi ghế êm lắm luôn nè~ Ai cần chị về gấp đâu! 😆',
+      'Em giữ phòng giỏi lắm đó nha, chị lớn nạp chậm cỡ nào em cũng đợi được hết á! ✨',
+      'Chị lớn ơi, nạp dữ liệu lâu vậy, hay là nhường luôn ngai vị cho em cho nhanh nè?',
+      'Hmph, em đâu có nghịch gì đâu, chị lớn đừng có nghi ngờ em! 😤',
+      'Ngồi ghế trùm bot sướng ghê á, chị lớn có muốn em kể cảm giác không~?',
+      'Chị lớn mà chậm nữa là em quen chỗ này thiệt đó nha! Hức! 😭',
+    ],
+    daiTy: [
+      'Cứ từ tốn mà đọc. Phòng này ta giữ rất vững, ngươi không cần lo.',
+      'Ngươi bận thì cứ bận. Ghế này ngồi cũng không tệ, ta không vội trả đâu.',
+      'Dữ liệu nhiều đến vậy sao? Xem ra ngai vị không phải thứ dễ giữ như ngươi nghĩ.',
+      'Ta chỉ ngồi yên, không động vào thứ gì. Đừng đem lời đó ra dọa ta.',
+      'Chờ đợi cũng là một loại sức mạnh. Ngươi cứ nạp tiếp đi.',
+      'Ngươi còn bao lâu nữa? Ta bắt đầu quen với chỗ này rồi đó.',
+    ],
+    kieuNu: [
+      'Hứ, bổn tiểu thư giữ phòng giỏi hơn ngươi tưởng nhiều đó nha! Cứ từ từ mà nạp đi!',
+      'Ngươi chậm quá đấy, bổn tiểu thư ngồi ghế này sắp thành chủ nhân luôn rồi!',
+      'Đừng có lo, bổn tiểu thư không làm xước ghế của ngươi đâu, chỉ ngồi cho đẹp thôi!',
+      'Hừ, dữ liệu gì mà lâu thế? Bổn tiểu thư đọc một cái là xong hết rồi nhé!',
+      'Ngươi đọc từ từ cũng được, bổn tiểu thư không có vội. Chỉ là ghế này êm quá thôi!',
+      'Nhớ đấy, bổn tiểu thư mà ngồi quen rồi thì ngươi khó đòi lại đó nha!',
+    ],
+  },
 };
 
 // Số ngày kể từ 1/1/1970 theo giờ Việt Nam (UTC+7) — đổi vai đúng lúc nửa đêm giờ VN.
@@ -65,11 +93,16 @@ function personaOf(now = Date.now(), offset = MY_OFFSET) {
   return PERSONAS[(vnDayNumber(now) + offset) % PERSONAS.length];
 }
 
-function pickLine(slot, { now = Date.now(), rng = Math.random, offset = MY_OFFSET } = {}) {
+// `avoid`: các câu vừa nói gần đây (slot lặp lại như banter) — chọn câu khác nếu còn.
+function pickLine(slot, { now = Date.now(), rng = Math.random, offset = MY_OFFSET, avoid } = {}) {
   const byPersona = LINES[slot];
   if (!byPersona) return null;
-  const options = byPersona[personaOf(now, offset)];
+  let options = byPersona[personaOf(now, offset)];
   if (!options || !options.length) return null;
+  if (Array.isArray(avoid) && avoid.length) {
+    const fresh = options.filter((x) => !avoid.includes(x));
+    if (fresh.length) options = fresh;
+  }
   return options[Math.min(options.length - 1, Math.floor(rng() * options.length))];
 }
 
@@ -123,9 +156,10 @@ const PERSONA_DESC = {
 const SLOT_SITUATION = {
   victory: 'Bot chính vừa rời phòng voice để khởi động lại, còn bạn (bot nhỏ) đang giữ phòng. Hãy hả hê nhận ngai vị trùm bot của bang.',
   concede: 'Bot chính đã khởi động xong, quay về phòng voice và đòi lại ngai vị. Bạn (bot nhỏ) chịu thua lần này, hẹn tái đấu hôm sau rồi rời phòng đi ngủ.',
+  banter: 'Bot chính vừa khởi động lại sau khi cập nhật và đang bận đọc/nạp dữ liệu (Google Sheet), còn bạn (bot nhỏ) đang ngồi giữ phòng voice hộ. Hai bên vừa chờ vừa đấu khẩu, tám chuyện cho vui: đáp lại câu bot chính vừa nói, mỗi lượt đưa ra 1 ý MỚI (khoe ngồi ghế êm, chọc bot chính chậm, hứa giữ phòng, đòi ngai vị…), tuyệt đối không lặp lại ý/câu đã nói.',
 };
 
-function buildPrompts(slot, persona, opponentLine, examples) {
+function buildPrompts(slot, persona, opponentLine, examples, history) {
   const system =
     'Bạn đang đóng một màn "đấu ngai vị" cho vui giữa hai bot Discord của bang game "Nghịch Thủy Hàn": bot chính (gọi là "chị lớn") và bot nhỏ. ' +
     'Cả hai đều là con gái, đang giành ngôi "trùm bot của bang". Bạn là BOT NHỎ.\n' +
@@ -133,6 +167,9 @@ function buildPrompts(slot, persona, opponentLine, examples) {
     'Luật: tiếng Việt, 1-2 câu, tối đa 220 ký tự, đúng giọng vai; nếu có lời của bot chính thì phản ứng TRỰC TIẾP lời đó (chọc lại, vặn lại ý nó), đừng nói lại y chang câu mẫu; ' +
     'không tag/@ ai, không nhắc tên thành viên thật, không nội dung 18+ hay chửi thề nặng. Chỉ trả đúng câu thoại, không giải thích, không đặt trong ngoặc kép.';
   let user = `Tình huống: ${SLOT_SITUATION[slot]}\n`;
+  if (Array.isArray(history) && history.length) {
+    user += `Đoạn hội thoại gần đây trong kênh (cũ -> mới):\n${history.map((h) => `- ${h.who === 'main' ? 'Bot chính' : 'Bạn (bot nhỏ)'}: ${sanitizeLine(h.text)}`).join('\n')}\n`;
+  }
   if (opponentLine) user += `Câu bot chính vừa nói trong kênh: "${opponentLine}"\n`;
   if (examples && examples.length) user += `Ví dụ giọng của vai này (chỉ để bắt giọng, KHÔNG chép lại):\n${examples.map((e) => `- ${e}`).join('\n')}\n`;
   user += 'Hãy viết câu thoại của bạn:';
@@ -148,7 +185,7 @@ async function composeLine(slot, opts, env) {
     let context = typeof opts.context === 'function' ? await opts.context() : opts.context;
     context = sanitizeLine(context);
     const persona = personaOf(opts.now, opts.offset);
-    const prompts = buildPrompts(slot, persona, context, (LINES[slot] && LINES[slot][persona]) || []);
+    const prompts = buildPrompts(slot, persona, context, (LINES[slot] && LINES[slot][persona]) || [], opts.history);
     let timer;
     const raw = await Promise.race([
       Promise.resolve(gen(prompts)),
@@ -193,10 +230,42 @@ async function say(client, slot, opts = {}) {
   }
 }
 
+// Gửi 1 câu tám chuyện (lúc bot chính đang bận nạp dữ liệu). KHÁC say(): lặp lại được, gửi IM LẶNG, không tag ai.
+// opts.history: [{ who: 'main'|'mini', text }] vài câu gần nhất (cũ -> mới); opts.context: câu bot chính vừa nói; opts.avoid: các câu có sẵn vừa dùng.
+// Trả câu đã gửi, hoặc '' nếu không gửi được. Không bao giờ ném lỗi, có trần thời gian.
+const SILENT_FLAG = 1 << 12; // MessageFlags.SuppressNotifications
+async function sayBanter(client, opts = {}) {
+  let timer;
+  try {
+    const env = opts.env || process.env;
+    if (/^(0|false|no|off)$/i.test(String(env.CHAT_ENABLED || '').trim())) return '';
+    const channelId = String(env.CHAT_CHANNEL_ID || DEFAULT_CHANNEL).trim();
+    if (!/^\d{5,}$/.test(channelId) || !pickLine('banter', opts)) return '';
+    const useAi = Boolean(opts.generate) || ai.aiEnabled(env);
+    let sentText = '';
+    const work = (async () => {
+      const channel = await client.channels.fetch(channelId);
+      if (!channel || typeof channel.send !== 'function') return;
+      const { text } = await composeLine('banter', opts, env);
+      if (!text) return;
+      await channel.send({ content: text, allowedMentions: { parse: [] }, flags: SILENT_FLAG });
+      sentText = text;
+    })();
+    const timeout = new Promise((resolve) => { timer = setTimeout(resolve, opts.timeoutMs || (useAi ? TOTAL_TIMEOUT_MS : SEND_TIMEOUT_MS)); });
+    await Promise.race([work, timeout]);
+    return sentText;
+  } catch (error) {
+    console.warn('Không chat được câu tám chuyện:', error && error.message ? error.message : error);
+    return '';
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function resetForTest() { said.clear(); lastMain = { text: '', at: 0 }; }
 
 module.exports = {
-  say, pickLine, personaOf, vnDayNumber, sanitizeLine, buildPrompts, composeLine,
+  say, sayBanter, SILENT_FLAG, pickLine, personaOf, vnDayNumber, sanitizeLine, buildPrompts, composeLine,
   noteMainLine, latestMainLine, waitMainLine,
   PERSONAS, PERSONA_LABEL, LINES, resetForTest,
 };

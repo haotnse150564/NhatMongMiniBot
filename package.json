@@ -4,7 +4,7 @@
   "description": "Bot nhỏ chỉ ngồi voice để giữ chỗ phòng treo trong lúc bot chính (NhatMongBot) khởi động lại",
   "main": "index.js",
   "engines": { "node": ">=20" },
-  "scripts": { "start": "node index.js", "test": "node test.js && node testIndex.js" },
+  "scripts": { "start": "node index.js", "test": "node test.js && node testIndex.js && node testIndex.js banter" },
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
     "discord.js": "^14.27.0",

@@ -68,6 +68,20 @@ bot nhỏ  (AI)               : đọc câu comeback, chịu thua có chọc l�
 - Bot nhỏ giờ bật thêm intent `GuildMessages` (intent thường, không cần bật gì trong Developer Portal).
 - Tắt AI: `CHAT_AI=false`. Model: ưu tiên `MINI_CHAT_MODEL` (riêng bot nhỏ), rồi `GEMINI_MODEL` (cùng biến với bot chính — dùng Shared Variables của Railway thì tự khớp), cuối cùng là nhóm lite mặc định. Bot nhỏ không đọc `GEMINI_CHAT_MODEL` của bot chính.
 
+### Tám chuyện lúc bot chính bận nạp dữ liệu (30s / 1 tin)
+
+Sau deploy bot chính phải nạp dữ liệu (Giai đoạn 1 → 2) một lúc; trong lúc đó bot nhỏ **ở lại giữ phòng** và 2 bot tám chuyện "đấu ngai vị" (`banter.js`):
+
+```
+bot chính (tin IM LẶNG, tag bot nhỏ) ──▶ bot nhỏ đáp đúng sau 30s ──▶ bot chính nói tiếp sau 30s nữa ──▶ ...
+bot chính nạp xong, gửi tin THƯỜNG (đòi lại ngai vị) ──▶ bot nhỏ huỷ lượt đáp, chịu thua (cách ≥ 30s), rời phòng
+```
+
+- 2 tin liền nhau bất kỳ luôn cách ≥ 30s (nhịp do bot chính điều phối, `monitoring/bootBanter.js`; bot nhỏ chỉ đáp lại, không tự nói).
+- Nhận diện câu tám chuyện bằng cờ **im lặng** (`SuppressNotifications`) của tin bot chính — không cần Message Content intent (bot chính vẫn tag bot nhỏ).
+- Đang tám chuyện thì bot nhỏ **không tự rời phòng**; bot chính chốt (tin thường) hoặc im quá 5 phút thì hết giữ.
+- Tắt: `CHAT_ENABLED=false`. Test: `node testIndex.js banter` (có trong `npm test`).
+
 ## Cơ chế rời phòng (để biết khi cần gỡ lỗi)
 
 - Bot nhỏ chỉ rời khi bot chính **đã vắng rồi quay lại và ở trong phòng liên tục** `STABLE_MS` (45 giây). Bot chính chưa về thì nó giữ phòng mãi. Mỗi 5 giây nó còn đối chiếu lại voice state của bot chính trong cache (phòng khi lỡ mất sự kiện).

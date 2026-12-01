@@ -5,11 +5,13 @@
 // Bot chính sau đó tắt hẳn service này qua Railway API. Không có lệnh, không đọc tin nhắn, không HTTP — RAM rất nhỏ.
 // Quy tắc: phòng luôn có ít nhất 1 bot -> chỉ rời khi THẤY bot chính đã ở lại phòng ổn định (xem logic.js); bot chính chưa về thì giữ phòng mãi.
 // Chat "đấu ngai vị" với bot chính (chat.js) là tính năng cho vui, lỗi gì cũng bỏ qua, không ảnh hưởng việc giữ phòng.
+// Lúc bot chính bận nạp dữ liệu sau deploy, 2 bot tám chuyện 30s/tin (banter.js) — bot nhỏ giữ phòng tới khi bot chính nạp xong.
 // Chỉ đọc tin của BOT CHÍNH ở kênh chat (để AI đáp lại đúng lời nó); bot chính tag bot nhỏ nên không cần Message Content intent.
 const { Client, GatewayIntentBits, Options, Events } = require('discord.js');
 const { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
 const { decideRelease } = require('./logic');
 const { say, noteMainLine, waitMainLine } = require('./chat');
+const banter = require('./banter');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const HOME = String(process.env.VOICE_HOME_CHANNEL_ID || '').trim();
@@ -126,6 +128,9 @@ client.on(Events.MessageCreate, (m) => {
   try {
     if (!m || !m.author || m.author.id !== MAIN_BOT_ID || m.channelId !== CHAT_CHANNEL) return;
     noteMainLine(m.content);
+    // Tám chuyện lúc bot chính bận nạp dữ liệu (banter.js): tin im lặng của bot chính -> đáp lại đúng 30s sau; tin thường sau đó = bot chính nạp xong,
+    // đòi lại ngai vị -> coi như "đã thấy bot chính quay lại" để bot nhỏ chịu thua rồi rời phòng (logic.js R1) — sau khi bot chính ở lại ổn định STABLE_MS.
+    banter.onMainMessage(m, client, { onDone: () => { state.seenMainLeft = true; } });
   } catch { /* bỏ qua */ }
 });
 
@@ -137,8 +142,10 @@ client.on(Events.VoiceStateUpdate, (_old, next) => {
 async function release(reason) {
   if (state.released) return;
   state.released = true;
+  banter.stop(); // huỷ lượt tám chuyện đang chờ (nếu có)
   log(`👋 Rời phòng và tắt: ${reason}.`);
   if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+  if (banter.wasActive()) await banter.waitGap(); // đã tám chuyện: câu chịu thua cũng cách câu chốt của bot chính >= 30s
   if (state.seenMainLeft) await say(client, 'concede', { context: () => waitMainLine({ since: state.mainSince }, 2000) }); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
   try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }
   await new Promise((r) => setTimeout(r, 1500));
@@ -158,7 +165,8 @@ client.once(Events.ClientReady, async () => {
   setInterval(() => {
     syncMainFromCache();
     const reason = decideRelease(state, Date.now(), { stableMs: STABLE_MS, strayMs: STRAY_MS });
-    if (reason) release(reason).catch(() => {});
+    // Đang tám chuyện = bot chính còn bận nạp dữ liệu -> chưa rời (kể cả luật phòng hờ STRAY_MS). Bot chính chốt (đòi ngai vị) hoặc im >5 phút thì hết giữ.
+    if (reason && !banter.holding()) release(reason).catch(() => {});
   }, 5_000).unref();
 });
 
