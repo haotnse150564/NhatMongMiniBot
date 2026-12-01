@@ -10,7 +10,7 @@
 const { Client, GatewayIntentBits, Options, Events } = require('discord.js');
 const { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
 const { decideRelease } = require('./logic');
-const { say, noteMainLine, waitMainLine } = require('./chat');
+const { say, noteMainLine, noteMainMessage, waitMainLine } = require('./chat');
 const banter = require('./banter');
 
 const TOKEN = process.env.DISCORD_TOKEN;
@@ -128,6 +128,7 @@ client.on(Events.MessageCreate, (m) => {
   try {
     if (!m || !m.author || m.author.id !== MAIN_BOT_ID || m.channelId !== CHAT_CHANNEL) return;
     noteMainLine(m.content);
+    noteMainMessage(m.id, m.createdTimestamp || Date.now()); // để các câu say() (hả hê/chịu thua/chào cuối) reply đúng tin của bot chính
     // Tám chuyện lúc bot chính bận nạp dữ liệu (banter.js): tin im lặng của bot chính -> đáp lại đúng 30s sau; tin thường sau đó = bot chính nạp xong,
     // đòi lại ngai vị -> coi như "đã thấy bot chính quay lại" để bot nhỏ chịu thua rồi rời phòng (logic.js R1) — sau khi bot chính ở lại ổn định STABLE_MS.
     banter.onMainMessage(m, client, { onDone: () => { state.seenMainLeft = true; } });

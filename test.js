@@ -83,8 +83,26 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   assert.strictEqual(sentAi[0].content, 'Chị lớn đi nhanh nhỉ, ghế này em ngồi nóng rồi nha!', 'câu AI được làm sạch (bỏ ngoặc kép/xuống dòng)');
   assert.deepStrictEqual(sentAi[0].allowedMentions, { parse: [] });
   assert(seenPrompt.user.includes('đi nạp pin') && !/<@/.test(seenPrompt.user), 'AI được đưa lời bot chính (đã bỏ tag)');
-  assert(/BOT NHỎ/.test(seenPrompt.system) && /Ví dụ giọng/.test(seenPrompt.user), 'prompt có vai + ví dụ giọng');
+  assert(/TIỂU NHẤT/.test(seenPrompt.system) && /bế quan/.test(seenPrompt.system) && /Ví dụ giọng/.test(seenPrompt.user), 'prompt có vai + giọng võ hiệp + ví dụ giọng');
   console.log('ok - AI: đáp lại lời bot chính, câu được làm sạch');
+
+  chat.resetForTest(); sentAi.length = 0;
+  assert.strictEqual(await chat.say(aiClient, 'concede', { env: {}, generate: async () => 'Chị lớn đang nạp dữ liệu Google Sheet chậm quá nha!' }), true);
+  assert(chat.LINES.concede[chat.personaOf()].includes(sentAi[0].content), 'AI lỡ dùng từ đời thường (dữ liệu/Google Sheet) -> dùng câu có sẵn');
+  console.log('ok - AI: câu lọt từ công nghệ bị loại, dùng câu có sẵn');
+
+  chat.resetForTest(); sentAi.length = 0;
+  chat.noteMainMessage('777000111222');
+  assert.strictEqual(await chat.say(aiClient, 'concede', { env: {} }), true);
+  assert.deepStrictEqual(sentAi[0].reply, { messageReference: '777000111222', failIfNotExists: false });
+  assert.deepStrictEqual(sentAi[0].allowedMentions, { parse: [], repliedUser: false }, 'reply không ping');
+  chat.resetForTest(); sentAi.length = 0;
+  assert(await chat.sayBanter(aiClient, { env: {}, slot: 'banter', replyToId: '555000111222', generate: async () => 'Hừ, ngươi luyện từ từ đi, ta giữ đại sảnh cho!' }));
+  assert.deepStrictEqual(sentAi[0].reply, { messageReference: '555000111222', failIfNotExists: false }); assert.strictEqual(sentAi[0].flags, 4096);
+  chat.resetForTest(); sentAi.length = 0;
+  assert(await chat.sayBanter(aiClient, { env: {}, slot: 'banter', generate: async () => 'Hừ, ngươi luyện từ từ đi, ta giữ đại sảnh cho!' }));
+  assert.strictEqual(sentAi[0].reply, undefined, 'không có id tin để reply -> gửi như cũ');
+  console.log('ok - reply đúng tin của bot chính (say + sayBanter), không ping');
 
   chat.resetForTest(); sentAi.length = 0;
   assert.strictEqual(await chat.say(aiClient, 'concede', { env: {}, generate: async () => { throw new Error('quota'); } }), true);
@@ -160,7 +178,7 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   const banter = require('./banter');
   banter.resetForTest(); chat.resetForTest();
   const silent = { has: (f) => f === 4096 };
-  const mk = (content, flags, ts) => ({ content, flags, createdTimestamp: ts });
+  const mk = (content, flags, ts, id) => ({ content, flags, createdTimestamp: ts, id });
   assert.strictEqual(banter.isSilent(mk('x', silent)), true);
   assert.strictEqual(banter.isSilent(mk('x', undefined)), false);
   assert.strictEqual(banter.isSilent(mk('x', { has: () => false })), false);
@@ -188,11 +206,12 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
     assert.strictEqual(banter.holding(NOW + 6 * 60_000), false, 'quá 5 phút không có tin nào -> hết giữ (phòng hờ bot chính chết)');
     // tin đến trễ hơn (tin tạo lúc NOW-10s, nhận lúc NOW) -> đáp sau 20s, KHÔNG phải 30s
     banter.resetForTest();
-    banter.onMainMessage(mk('Chị lớn nạp tiếp nè, nhóc đợi nha!', silent, NOW - 10_000), xClient, { ...o, now: NOW });
+    banter.onMainMessage(mk('Chị lớn nạp tiếp nè, nhóc đợi nha!', silent, NOW - 10_000, '888000111222333'), xClient, { ...o, now: NOW });
     assert.strictEqual(timers[timers.length - 1].ms, 20_000, 'tính 30s từ lúc bot chính nói');
     // tới giờ -> bot nhỏ đáp 1 câu im lặng
     timers[timers.length - 1].fn(); await new Promise((r) => realST(r, 30));
     assert.strictEqual(sentX.length, 1); assert.strictEqual(sentX[0].flags, 4096);
+    assert.deepStrictEqual(sentX[0].reply, { messageReference: '888000111222333', failIfNotExists: false }, 'bot nhỏ reply đúng tin của bot chính (nhịp 30s vẫn giữ)');
     // tin mới đến khi đang chờ -> hẹn lại (không đáp 2 lần)
     banter.onMainMessage(mk('Nhóc nhỏ im re vậy, ghế êm quá ngủ quên rồi hả?', silent, NOW + 60_000), xClient, { ...o, now: NOW + 60_000 });
     const t1 = timers[timers.length - 1];
@@ -225,7 +244,7 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   assert(chat.LINES.banter[persona].includes(vNo), 'slot lạ -> về banter mặc định');
   let visitPrompt = '';
   await chat.sayBanter(vClient, { env: {}, slot: 'visitBanter', generate: async (p) => { visitPrompt = p.user; return 'Hứ, gọi em dậy làm gì nè, ngủ ngon lắm đó!'; }, context: 'Dậy đi nhóc!' });
-  assert(/gọi bạn \(bot nhỏ\) dậy giữa ngày/.test(visitPrompt) && !/nạp dữ liệu \(Google Sheet\)/.test(visitPrompt), 'AI được nhắc đúng tình huống ghé chơi, không phải lúc nạp dữ liệu');
+  assert(/đánh thức bạn \(Tiểu Nhất\) dậy giữa ngày/.test(visitPrompt) && !/tham ngộ bí kíp võ công bí truyền chưa xong/.test(visitPrompt), 'AI được nhắc đúng tình huống ghé chơi, không phải lúc nạp dữ liệu');
   const sentEnd = []; chat.resetForTest();
   assert.strictEqual(await chat.say({ channels: { fetch: async () => ({ send: async (p) => { sentEnd.push(p); } }) } }, 'visitEnd', { env: {} }), true);
   assert(chat.LINES.visitEnd[persona].includes(sentEnd[0].content) && sentEnd[0].flags === undefined, 'visitEnd là tin thường');

@@ -16,7 +16,7 @@ const STALE_MS = 5 * 60 * 1000;
 const HISTORY_KEEP = 6;
 
 // visit: tin im lặng gần nhất của bot chính có cờ "ghé chơi" (bot chính gọi dậy giữa ngày để khịa nhau, KHÔNG phải lúc nạp dữ liệu).
-const st = { visit: false, active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, timer: null, history: [], recent: [], replies: 0, busy: false };
+const st = { lastMainMsgId: '', visit: false, active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, timer: null, history: [], recent: [], replies: 0, busy: false };
 
 let gapOverride = null; // chỉ để test
 function gapMs(env = process.env) {
@@ -62,7 +62,7 @@ async function replyNow(client, opts) {
   st.busy = true;
   try {
     const lastMain = [...st.history].reverse().find((h) => h.who === 'main');
-    const text = await chat.sayBanter(client, { ...opts, slot: st.visit ? 'visitBanter' : 'banter', history: st.history.slice(), context: lastMain ? lastMain.text : '', avoid: st.recent.slice() });
+    const text = await chat.sayBanter(client, { ...opts, slot: st.visit ? 'visitBanter' : 'banter', replyToId: st.lastMainMsgId, history: st.history.slice(), context: lastMain ? lastMain.text : '', avoid: st.recent.slice() });
     if (text) {
       st.lastOwnAt = Date.now();
       st.replies += 1;
@@ -93,6 +93,7 @@ function onMainMessage(m, client, opts = {}) {
     st.visit = hasFlag(m, VISIT_FLAG); // mỗi tin tự quyết: tin tám chuyện lúc nạp dữ liệu không có cờ này nên không bị nhầm
     st.done = false;
     st.lastMainAt = ts;
+    st.lastMainMsgId = String(m.id || '');
     pushHistory('main', chat.sanitizeLine(m.content));
     // Hẹn đáp lúc (tin của bot chính + 30s), và cũng cách >= 30s so với tin gần nhất của chính mình.
     clearTimer();
@@ -116,6 +117,6 @@ async function waitGap(env = process.env) {
 }
 const firstAt = () => st.firstAt;
 function stop() { clearTimer(); st.done = true; } // bot nhỏ sắp rời/tắt: huỷ lượt đáp đang chờ
-function resetForTest() { clearTimer(); gapOverride = null; Object.assign(st, { visit: false, active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, history: [], recent: [], replies: 0, busy: false }); }
+function resetForTest() { clearTimer(); gapOverride = null; Object.assign(st, { lastMainMsgId: '', visit: false, active: false, done: false, doneAt: 0, firstAt: 0, lastMainAt: 0, lastOwnAt: 0, history: [], recent: [], replies: 0, busy: false }); }
 
 module.exports = { onMainMessage, holding, wasActive, isVisit, firstAt, waitGap, stop, isSilent, gapMs, resetForTest, _setGapForTest: (ms) => { gapOverride = ms; }, _state: st };

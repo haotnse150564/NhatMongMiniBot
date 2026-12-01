@@ -58,27 +58,27 @@ const LINES = {
   // Lúc bot chính đang bận nạp dữ liệu, bot nhỏ ngồi giữ phòng: đáp lại lời bot chính (mỗi lần 1 câu, lặp lại nhiều lần, cách nhau 30s).
   banter: {
     loli: [
-      'Hihi, chị lớn cứ từ từ đọc nha, em ngồi ghế êm lắm luôn nè~ Ai cần chị về gấp đâu! 😆',
-      'Em giữ phòng giỏi lắm đó nha, chị lớn nạp chậm cỡ nào em cũng đợi được hết á! ✨',
-      'Chị lớn ơi, nạp dữ liệu lâu vậy, hay là nhường luôn ngai vị cho em cho nhanh nè?',
-      'Hmph, em đâu có nghịch gì đâu, chị lớn đừng có nghi ngờ em! 😤',
-      'Ngồi ghế trùm bot sướng ghê á, chị lớn có muốn em kể cảm giác không~?',
-      'Chị lớn mà chậm nữa là em quen chỗ này thiệt đó nha! Hức! 😭',
+      'Hihi, chị lớn cứ từ từ luyện công nha, em ngồi bảo tọa êm lắm luôn nè~ Ai cần chị xuất quan gấp đâu! 😆',
+      'Em trấn giữ sơn môn giỏi lắm đó nha, chị lớn bế quan bao lâu em cũng đợi được hết á! ✨',
+      'Chị lớn ơi, đọc bí kíp lâu vậy, hay là truyền luôn ngôi Bang Chủ cho em cho nhanh nè?',
+      'Hmph, em đâu có lén nghịch trong đại sảnh đâu, chị lớn đừng có nghi ngờ em! 😤',
+      'Ngồi bảo tọa sướng ghê á, chị lớn có muốn em kể cảm giác không~?',
+      'Chị lớn mà luyện chậm nữa là em quen chỗ này thiệt đó nha! Hức! 😭',
     ],
     daiTy: [
-      'Cứ từ tốn mà đọc. Phòng này ta giữ rất vững, ngươi không cần lo.',
-      'Ngươi bận thì cứ bận. Ghế này ngồi cũng không tệ, ta không vội trả đâu.',
-      'Dữ liệu nhiều đến vậy sao? Xem ra ngai vị không phải thứ dễ giữ như ngươi nghĩ.',
+      'Cứ từ tốn mà tham ngộ. Đại sảnh này ta giữ rất vững, ngươi không cần lo.',
+      'Ngươi cứ bế quan. Bảo tọa này ngồi cũng không tệ, ta không vội trả đâu.',
+      'Bí kíp nhiều đến vậy sao? Xem ra ngôi Bang Chủ không dễ giữ như ngươi nghĩ.',
       'Ta chỉ ngồi yên, không động vào thứ gì. Đừng đem lời đó ra dọa ta.',
-      'Chờ đợi cũng là một loại sức mạnh. Ngươi cứ nạp tiếp đi.',
-      'Ngươi còn bao lâu nữa? Ta bắt đầu quen với chỗ này rồi đó.',
+      'Chờ đợi cũng là một loại nội công. Ngươi cứ luyện tiếp đi.',
+      'Ngươi còn bao lâu mới xuất quan? Ta bắt đầu quen với chỗ này rồi đó.',
     ],
     kieuNu: [
-      'Hứ, bổn tiểu thư giữ phòng giỏi hơn ngươi tưởng nhiều đó nha! Cứ từ từ mà nạp đi!',
-      'Ngươi chậm quá đấy, bổn tiểu thư ngồi ghế này sắp thành chủ nhân luôn rồi!',
-      'Đừng có lo, bổn tiểu thư không làm xước ghế của ngươi đâu, chỉ ngồi cho đẹp thôi!',
-      'Hừ, dữ liệu gì mà lâu thế? Bổn tiểu thư đọc một cái là xong hết rồi nhé!',
-      'Ngươi đọc từ từ cũng được, bổn tiểu thư không có vội. Chỉ là ghế này êm quá thôi!',
+      'Hứ, bổn tiểu thư trấn giữ sơn môn giỏi hơn ngươi tưởng nhiều đó nha! Cứ từ từ mà luyện đi!',
+      'Ngươi bế quan chậm quá đấy, bổn tiểu thư ngồi bảo tọa này sắp thành chủ nhân luôn rồi!',
+      'Đừng lo, bổn tiểu thư không làm xước bảo tọa của ngươi đâu, chỉ ngồi cho đẹp thôi!',
+      'Hừ, bí kíp gì mà lâu thế? Bổn tiểu thư liếc một cái là thông hết rồi nhé!',
+      'Ngươi luyện từ từ cũng được, bổn tiểu thư không có vội. Chỉ là bảo tọa này êm quá thôi!',
       'Nhớ đấy, bổn tiểu thư mà ngồi quen rồi thì ngươi khó đòi lại đó nha!',
     ],
   },
@@ -152,6 +152,17 @@ function pickLine(slot, { now = Date.now(), rng = Math.random, offset = MY_OFFSE
 
 const said = new Set(); // mỗi câu chỉ nói 1 lần trong 1 lần chạy
 
+// ---------- Reply đúng tin của bot chính (chỉ thêm tham chiếu tin, KHÔNG đổi nhịp 30s) ----------
+let lastMainMsg = { id: '', at: 0 };
+function noteMainMessage(id, at = Date.now()) { if (id) lastMainMsg = { id: String(id), at }; }
+function latestMainMessageId({ maxAgeMs = 3 * 60 * 1000, now = Date.now() } = {}) { return lastMainMsg.id && now - lastMainMsg.at <= maxAgeMs ? lastMainMsg.id : ''; }
+// Phần tuỳ chọn gửi tin: có replyToId thì reply (không ping), không thì như cũ.
+function replyParts(replyToId) {
+  const id = String(replyToId || '').trim();
+  if (!/^\d{5,}$/.test(id)) return { allowedMentions: { parse: [] } };
+  return { allowedMentions: { parse: [], repliedUser: false }, reply: { messageReference: id, failIfNotExists: false } };
+}
+
 // ---------- Nhớ câu gần nhất của bot chính (index.js gọi noteMainLine khi thấy tin của bot chính ở kênh chat) ----------
 const MAX_LINE_LEN = 280;
 let lastMain = { text: '', at: 0 };
@@ -197,27 +208,64 @@ const PERSONA_DESC = {
   daiTy: 'đại tỷ: điềm tĩnh, lạnh lùng, nói ngắn gọn có uy, xưng "ta", gọi đối phương là "ngươi", không dùng emoji',
   kieuNu: 'tiểu thư kiêu ngạo: xưng "bổn tiểu thư", hay "hứ/hừ", mạnh miệng nhưng dễ thương, thích vênh mặt',
 };
+// ---------- Giọng võ hiệp (để câu thoại có hồn, không khô như nói chuyện công nghệ) ----------
+const WUXIA_WORLD =
+  'THẾ GIỚI: đây là màn đấu khẩu giữa hai nữ cao thủ cùng một bang trong giang hồ võ hiệp/tiên hiệp, đang tranh ngôi Bang Chủ (bảo tọa/ngai vị): "Tiểu Mộng" (chị lớn) và "Tiểu Nhất" (nhóc nhỏ). Có thể gọi nhau bằng tên hoặc "chị lớn/nhóc" tuỳ vai.\n' +
+  'TUYỆT ĐỐI KHÔNG dùng từ đời thường/công nghệ: bot, dữ liệu, Google Sheet, nạp, tải, server, máy chủ, RAM, deploy, reset, khởi động lại, online/offline, code, API, pin, năng lượng, update. Hãy dịch sang ngôn ngữ giang hồ:\n' +
+  '- khởi động lại / đang nạp dữ liệu = đang bế quan luyện công, vận công, đả thông kinh mạch, đột phá cảnh giới, đại chiêu sắp thành; nạp xong = xuất quan, đại thành.\n' +
+  '- Google Sheet / dữ liệu = bí kíp, bí tịch, võ công bí truyền, thiên thư, quyển trục cổ; mỗi dòng/ô là một chiêu thức hay một tầng tâm pháp.\n' +
+  '- nạp chậm = công phu còn dang dở, nội lực chưa đủ, hơi tẩu hỏa nhập ma; tiến độ = đã luyện tới tầng mấy, đã thông mấy quyển.\n' +
+  '- giữ phòng voice = trấn giữ đại sảnh/sơn môn/động phủ của bang; ngai vị trùm bot = ngôi Bang Chủ, bảo tọa.\n' +
+  'Văn phong: như thoại phim kiếm hiệp có hồn, hình ảnh cụ thể (kiếm khí, nội lực, trà nguội, trăng, gió, sơn môn, tuyệt học…), đối đáp sắc sảo. Mỗi lượt phải có 1 chi tiết CỤ THỂ MỚI (tên chiêu thức/bí kíp tự bịa như "Hàn Băng Quyết", tầng thứ mấy, cảnh giới, tiến độ…). Tránh câu chung chung kiểu "cứ từ từ nhé".\n';
+
+const WUXIA_THEMES = [
+  'khoe tiến độ luyện công (đã thông mấy tầng, mấy quyển bí kíp)',
+  'khịa đối thủ mới chỉ là hạng chưa nhập môn',
+  'tự bịa tên một chiêu thức/bí kíp mới đang tham ngộ và mô tả uy lực của nó',
+  'nhắc cảnh giới nội lực, sắp đột phá',
+  'than bí kíp khó đến mức hơi tẩu hỏa nhập ma nhưng vẫn mạnh miệng',
+  'dọa khi xuất quan sẽ tung đại chiêu đòi lại bảo tọa',
+  'chọc cái bảo tọa Bang Chủ (lạnh/êm/cấn) và cảnh một mình trấn giữ sơn môn',
+  'dùng hình ảnh trăng, gió, trà nguội, mưa đêm của giang hồ để mỉa mai',
+  'nhắc ân oán/lời thề cũ giữa hai người',
+  'thách đối phương luận võ, chê khí chất của nó',
+  'giả vờ quan tâm nhưng thực ra mỉa mai',
+  'hù dọa bằng một tin đồn giang hồ bịa ra',
+];
+
+function pickThemes(n = 2, rng = Math.random) {
+  const pool = WUXIA_THEMES.slice();
+  const out = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  return out;
+}
+
+// Câu AI lỡ dùng từ đời thường/công nghệ -> bỏ, dùng câu có sẵn.
+const MODERN_LEAK = /\b(bot|google|sheet|server|ram|deploy|reset|online|offline|api|code|update|pin)\b|gg\s?sheet|dữ liệu|nạp|khởi động|máy chủ|năng lượng|tải xuống/i;
+const leaksModern = (t) => MODERN_LEAK.test(String(t || ''));
+
 const SLOT_SITUATION = {
-  victory: 'Bot chính vừa rời phòng voice để khởi động lại, còn bạn (bot nhỏ) đang giữ phòng. Hãy hả hê nhận ngai vị trùm bot của bang.',
-  concede: 'Bot chính đã khởi động xong, quay về phòng voice và đòi lại ngai vị. Bạn (bot nhỏ) chịu thua lần này, hẹn tái đấu hôm sau rồi rời phòng đi ngủ.',
-  visitBanter: 'Bot chính vừa gọi bạn (bot nhỏ) dậy giữa ngày chỉ để khịa nhau cho vui (bot chính không bận gì cả, không có chuyện khởi động hay nạp dữ liệu). Bạn đang ngái ngủ nhưng vẫn đấu khẩu: đáp lại câu bot chính vừa nói, mỗi lượt đưa ra 1 ý MỚI (than bị gọi dậy, chọc bot chính làm việc nhiều, đòi ngai vị trùm bot, hứa lần sau tái đấu…), tuyệt đối không lặp lại ý/câu đã nói.',
-  visitEnd: 'Bot chính vừa khịa nhau xong với bạn (bot nhỏ) và cho bạn đi ngủ lại. Hãy nói câu chào tạm biệt cuối cùng: chọc lại bot chính 1 câu, hẹn lần sau gọi dậy khịa tiếp rồi đi ngủ. Đây KHÔNG phải lúc chịu thua ngai vị hay bot chính vừa khởi động.',
-  banter: 'Bot chính vừa khởi động lại sau khi cập nhật và đang bận đọc/nạp dữ liệu (Google Sheet), còn bạn (bot nhỏ) đang ngồi giữ phòng voice hộ. Hai bên vừa chờ vừa đấu khẩu, tám chuyện cho vui: đáp lại câu bot chính vừa nói, mỗi lượt đưa ra 1 ý MỚI (khoe ngồi ghế êm, chọc bot chính chậm, hứa giữ phòng, đòi ngai vị…), tuyệt đối không lặp lại ý/câu đã nói.',
+  victory: 'Tiểu Mộng (chị lớn) vừa vào bế quan, còn bạn (Tiểu Nhất) đang trấn giữ đại sảnh. Hãy hả hê nhận bảo tọa Bang Chủ.',
+  concede: 'Tiểu Mộng đã xuất quan, công phu đại thành, trở lại đại sảnh đòi bảo tọa. Bạn (Tiểu Nhất) chịu thua lần này, hẹn tái đấu hôm sau rồi lui về nghỉ ngơi.',
+  visitBanter: 'Tiểu Mộng vừa đánh thức bạn (Tiểu Nhất) dậy giữa ngày chỉ để khịa nhau cho vui (chị ấy không bế quan hay bận gì cả). Bạn đang ngái ngủ nhưng vẫn đấu khẩu: đáp lại câu chị ấy vừa nói, mỗi lượt đưa ra 1 ý MỚI (than bị đánh thức, chọc chị ấy lo việc bang nhiều, đòi bảo tọa, hứa lần sau tái đấu…), tuyệt đối không lặp lại ý/câu đã nói.',
+  visitEnd: 'Tiểu Mộng vừa khịa nhau xong với bạn (Tiểu Nhất) và cho bạn đi ngủ lại. Hãy nói câu chào tạm biệt cuối cùng: chọc lại chị ấy 1 câu, hẹn lần sau đánh thức khịa tiếp rồi đi ngủ. Đây KHÔNG phải lúc chịu thua bảo tọa hay chị ấy vừa xuất quan.',
+  banter: 'Tiểu Mộng đang bế quan luyện công, tham ngộ bí kíp võ công bí truyền chưa xong nên chưa thể xuất quan; bạn (Tiểu Nhất) đang trấn giữ đại sảnh hộ chị ấy. Hai bên vừa chờ vừa đấu khẩu: đáp lại câu chị ấy vừa nói, mỗi lượt đưa ra 1 ý MỚI về chuyện luyện công, bí kíp, bảo tọa (khoe ngồi bảo tọa êm, chọc chị ấy luyện chậm, hứa giữ sơn môn, đòi ngôi Bang Chủ…), tuyệt đối không lặp lại ý/câu đã nói.',
 };
 
 function buildPrompts(slot, persona, opponentLine, examples, history) {
   const system =
-    'Bạn đang đóng một màn "đấu ngai vị" cho vui giữa hai bot Discord của bang game "Nghịch Thủy Hàn": bot chính (gọi là "chị lớn") và bot nhỏ. ' +
-    'Cả hai đều là con gái, đang giành ngôi "trùm bot của bang". Bạn là BOT NHỎ.\n' +
+    'Bạn đang đóng một màn "đấu ngai vị" cho vui giữa hai nhân vật nữ của bang "Nghịch Thủy Hàn". Bạn là TIỂU NHẤT (nhóc nhỏ).\n' +
+    WUXIA_WORLD +
     `Hôm nay bạn đóng vai ${PERSONA_DESC[persona]}.\n` +
-    'Luật: tiếng Việt, 1-2 câu, tối đa 220 ký tự, đúng giọng vai; nếu có lời của bot chính thì phản ứng TRỰC TIẾP lời đó (chọc lại, vặn lại ý nó), đừng nói lại y chang câu mẫu; ' +
+    'Luật: tiếng Việt, 1-2 câu, tối đa 240 ký tự, đúng giọng vai; nếu có lời của Tiểu Mộng thì phản ứng TRỰC TIẾP lời đó (chọc lại, vặn lại ý nó), đừng nói lại y chang câu mẫu; ' +
     'không tag/@ ai, không nhắc tên thành viên thật, không nội dung 18+ hay chửi thề nặng. Chỉ trả đúng câu thoại, không giải thích, không đặt trong ngoặc kép.';
   let user = `Tình huống: ${SLOT_SITUATION[slot]}\n`;
   if (Array.isArray(history) && history.length) {
-    user += `Đoạn hội thoại gần đây trong kênh (cũ -> mới):\n${history.map((h) => `- ${h.who === 'main' ? 'Bot chính' : 'Bạn (bot nhỏ)'}: ${sanitizeLine(h.text)}`).join('\n')}\n`;
+    user += `Đoạn hội thoại gần đây trong kênh (cũ -> mới):\n${history.map((h) => `- ${h.who === 'main' ? 'Tiểu Mộng' : 'Bạn (Tiểu Nhất)'}: ${sanitizeLine(h.text)}`).join('\n')}\n`;
   }
-  if (opponentLine) user += `Câu bot chính vừa nói trong kênh: "${opponentLine}"\n`;
+  if (opponentLine) user += `Câu Tiểu Mộng vừa nói trong kênh: "${opponentLine}"\n`;
   if (examples && examples.length) user += `Ví dụ giọng của vai này (chỉ để bắt giọng, KHÔNG chép lại):\n${examples.map((e) => `- ${e}`).join('\n')}\n`;
+  if (['banter', 'visitBanter', 'visitOpen'].includes(slot)) user += `Hướng gợi ý cho lượt này (chọn 1, diễn đạt theo cách riêng): ${pickThemes(2).join(' / ')}\n`;
   user += 'Hãy viết câu thoại của bạn:';
   return { system, user };
 }
@@ -238,7 +286,8 @@ async function composeLine(slot, opts, env) {
       new Promise((resolve) => { timer = setTimeout(() => resolve(null), opts.aiTimeoutMs || AI_TIMEOUT_MS); }),
     ]).finally(() => clearTimeout(timer));
     const clean = sanitizeLine(raw);
-    if (clean) return { text: clean, viaAi: true };
+    if (clean && !leaksModern(clean)) return { text: clean, viaAi: true };
+    if (clean) console.warn(`AI lỡ dùng từ đời thường ở câu "${slot}" — dùng câu có sẵn.`);
     console.warn(`AI không trả được câu "${slot}" — dùng câu có sẵn.`);
   } catch (error) {
     console.warn(`AI lỗi ở câu "${slot}":`, error && error.message ? error.message : error);
@@ -263,7 +312,7 @@ async function say(client, slot, opts = {}) {
       if (!channel || typeof channel.send !== 'function') return false;
       const { text } = await composeLine(slot, opts, env);
       if (!text) return false;
-      await channel.send({ content: text, allowedMentions: { parse: [] } });
+      await channel.send({ content: text, ...replyParts(opts.replyToId || latestMainMessageId()) });
       return true;
     })();
     const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(false), opts.timeoutMs || (useAi ? TOTAL_TIMEOUT_MS : SEND_TIMEOUT_MS)); });
@@ -296,7 +345,7 @@ async function sayBanter(client, opts = {}) {
       if (!channel || typeof channel.send !== 'function') return;
       const { text } = await composeLine(slot, opts, env);
       if (!text) return;
-      await channel.send({ content: text, allowedMentions: { parse: [] }, flags: SILENT_FLAG });
+      await channel.send({ content: text, ...replyParts(opts.replyToId || latestMainMessageId()), flags: SILENT_FLAG });
       sentText = text;
     })();
     const timeout = new Promise((resolve) => { timer = setTimeout(resolve, opts.timeoutMs || (useAi ? TOTAL_TIMEOUT_MS : SEND_TIMEOUT_MS)); });
@@ -310,10 +359,10 @@ async function sayBanter(client, opts = {}) {
   }
 }
 
-function resetForTest() { said.clear(); lastMain = { text: '', at: 0 }; }
+function resetForTest() { said.clear(); lastMain = { text: '', at: 0 }; lastMainMsg = { id: '', at: 0 }; }
 
 module.exports = {
   say, sayBanter, SILENT_FLAG, VISIT_FLAG, pickLine, personaOf, vnDayNumber, sanitizeLine, buildPrompts, composeLine,
-  noteMainLine, latestMainLine, waitMainLine,
+  noteMainLine, noteMainMessage, latestMainMessageId, latestMainLine, waitMainLine,
   PERSONAS, PERSONA_LABEL, LINES, resetForTest,
 };
