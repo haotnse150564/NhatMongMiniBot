@@ -49,15 +49,31 @@ bot chính về phòng         -> bot chính: đòi lại ngai vị             
 bot chính ở lại ổn định    -> bot nhỏ  : chịu thua, hẹn mai rồi rời  (concede)
 ```
 
-Bot nhỏ chỉ cần quyền **Xem kênh + Gửi tin nhắn** ở kênh chat (thiếu quyền thì chỉ bỏ qua câu chat, vẫn giữ phòng bình thường). Không đọc tin nhắn, không tag ai.
+Bot nhỏ chỉ cần quyền **Xem kênh + Gửi tin nhắn** ở kênh chat (thiếu quyền thì chỉ bỏ qua câu chat, vẫn giữ phòng bình thường). Không tag ai.
 Tắt bằng `CHAT_ENABLED=false`, đổi kênh bằng `CHAT_CHANNEL_ID`.
+
+### Đối thoại bằng AI (Gemini)
+
+Câu thoại của 2 bot do **Gemini** viết theo vai trong ngày và **đáp lại lời nhau**:
+
+```
+bot chính (AI, tag bot nhỏ) : "thua hiệp này…"          ─┐ bot nhỏ ĐỌC câu này
+bot nhỏ  (AI)               : hả hê, chọc lại đúng ý câu trên
+bot chính (AI)              : đọc câu gần nhất của bot nhỏ trong kênh, đòi lại ngai vị
+bot nhỏ  (AI)               : đọc câu comeback, chịu thua có chọc lại
+```
+
+- Thêm ENV **`GEMINI_API_KEY`** (cùng key với bot chính). Không có key / AI lỗi / quá 5 giây → tự dùng câu có sẵn trong `LINES`, không ảnh hưởng việc giữ phòng.
+- Bot chính **tag bot nhỏ** ở đầu câu → Discord cho bot nhỏ đọc nội dung tin đó mà **không cần bật Message Content intent**. Bot nhỏ chỉ ghi nhớ tin của bot chính ở kênh chat, bỏ qua mọi tin khác.
+- Bot nhỏ giờ bật thêm intent `GuildMessages` (intent thường, không cần bật gì trong Developer Portal).
+- Tắt AI: `CHAT_AI=false`. Model: ưu tiên `MINI_CHAT_MODEL` (riêng bot nhỏ), rồi `GEMINI_MODEL` (cùng biến với bot chính — dùng Shared Variables của Railway thì tự khớp), cuối cùng là nhóm lite mặc định. Bot nhỏ không đọc `GEMINI_CHAT_MODEL` của bot chính.
 
 ## Cơ chế rời phòng (để biết khi cần gỡ lỗi)
 
 - Bot nhỏ chỉ rời khi bot chính **đã vắng rồi quay lại và ở trong phòng liên tục** `STABLE_MS` (45 giây). Bot chính chưa về thì nó giữ phòng mãi. Mỗi 5 giây nó còn đối chiếu lại voice state của bot chính trong cache (phòng khi lỡ mất sự kiện).
 - Phòng hờ: nếu bot nhỏ bị bật nhầm (vd deploy lại) mà bot chính vẫn ở phòng suốt, nó rời sau `STRAY_MS` (10 phút).
 - Rời xong nó đăng xuất (hiện offline) nhưng tiến trình vẫn chờ bot chính dừng service qua Railway API (cố ý không tự thoát để Railway khỏi bật lại).
-- Không có lệnh, không đọc tin nhắn, không mở cổng HTTP.
+- Không có lệnh, chỉ đọc tin của bot chính ở kênh chat (để AI đáp lại), không mở cổng HTTP.
 
 ## Test
 

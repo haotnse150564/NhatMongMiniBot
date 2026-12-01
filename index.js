@@ -5,10 +5,11 @@
 // Bot chính sau đó tắt hẳn service này qua Railway API. Không có lệnh, không đọc tin nhắn, không HTTP — RAM rất nhỏ.
 // Quy tắc: phòng luôn có ít nhất 1 bot -> chỉ rời khi THẤY bot chính đã ở lại phòng ổn định (xem logic.js); bot chính chưa về thì giữ phòng mãi.
 // Chat "đấu ngai vị" với bot chính (chat.js) là tính năng cho vui, lỗi gì cũng bỏ qua, không ảnh hưởng việc giữ phòng.
+// Chỉ đọc tin của BOT CHÍNH ở kênh chat (để AI đáp lại đúng lời nó); bot chính tag bot nhỏ nên không cần Message Content intent.
 const { Client, GatewayIntentBits, Options, Events } = require('discord.js');
 const { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus, entersState } = require('@discordjs/voice');
 const { decideRelease } = require('./logic');
-const { say } = require('./chat');
+const { say, noteMainLine, waitMainLine } = require('./chat');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const HOME = String(process.env.VOICE_HOME_CHANNEL_ID || '').trim();
@@ -25,7 +26,7 @@ const log = (text) => console.log(`[${new Date().toISOString()}] ${text}`);
 const msg = (e) => (e && e.message ? e.message : String(e));
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages],
   makeCache: Options.cacheWithLimits({
     MessageManager: 0, ThreadManager: 0, PresenceManager: 0, GuildBanManager: 0, GuildInviteManager: 0,
     StageInstanceManager: 0, GuildScheduledEventManager: 0, AutoModerationRuleManager: 0, ReactionManager: 0,
@@ -104,7 +105,8 @@ let victorySaid = false;
 function maybeVictory() {
   if (victorySaid || state.released || !state.joinedAt || state.mainInRoom || !state.seenMainLeft) return;
   victorySaid = true;
-  say(client, 'victory').catch(() => {});
+  // Bot chính nói câu "thua hiệp này" ngay trước khi thoát nên tin có thể tới trễ hơn sự kiện voice 1 chút -> đợi tối đa 1.5s để đáp đúng lời nó.
+  say(client, 'victory', { context: () => waitMainLine({ since: state.joinedAt, maxAgeMs: 3 * 60 * 1000 }) }).catch(() => {});
 }
 
 // Phòng hờ lỡ mất sự kiện VoiceStateUpdate: đối chiếu lại với cache voice state của server mỗi vòng kiểm tra.
@@ -118,6 +120,15 @@ function syncMainFromCache() {
   } catch { /* bỏ qua */ }
 }
 
+// Ghi lại câu của bot chính ở kênh chat để AI đáp lại (bỏ qua tin của người khác, kênh khác).
+const CHAT_CHANNEL = String(process.env.CHAT_CHANNEL_ID || '1561280823947169893').trim();
+client.on(Events.MessageCreate, (m) => {
+  try {
+    if (!m || !m.author || m.author.id !== MAIN_BOT_ID || m.channelId !== CHAT_CHANNEL) return;
+    noteMainLine(m.content);
+  } catch { /* bỏ qua */ }
+});
+
 client.on(Events.VoiceStateUpdate, (_old, next) => {
   if (state.released || next.id !== MAIN_BOT_ID) return;
   noteMain(next.channelId === HOME);
@@ -128,7 +139,7 @@ async function release(reason) {
   state.released = true;
   log(`👋 Rời phòng và tắt: ${reason}.`);
   if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
-  if (state.seenMainLeft) await say(client, 'concede'); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
+  if (state.seenMainLeft) await say(client, 'concede', { context: () => waitMainLine({ since: state.mainSince }, 2000) }); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
   try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }
   await new Promise((r) => setTimeout(r, 1500));
   try { await client.destroy(); } catch { /* bỏ qua */ } // đăng xuất -> bot hiện offline; tiến trình chờ bot chính tắt service

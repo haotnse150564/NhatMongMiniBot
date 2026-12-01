@@ -70,6 +70,45 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   assert(Date.now() - t0 < 1500, 'phải bị cắt bởi trần thời gian');
   console.log('ok - tắt bằng ENV / lỗi gửi / treo đều không làm gãy bot');
 
+
+  // ===== AI: câu do Gemini viết, đáp lại bot chính, lỗi thì dùng câu có sẵn =====
+  chat.resetForTest();
+  const sentAi = [];
+  const aiClient = { channels: { fetch: async () => ({ send: async (p) => { sentAi.push(p); } }) } };
+  let seenPrompt = null;
+  assert.strictEqual(await chat.say(aiClient, 'victory', {
+    env: {}, context: 'Hứ, bổn tiểu thư đi nạp pin <@123456789012345678> thôi nha!',
+    generate: async (p) => { seenPrompt = p; return '"Chị lớn đi nhanh nhỉ, ghế này em ngồi nóng rồi nha!"\n'; },
+  }), true);
+  assert.strictEqual(sentAi[0].content, 'Chị lớn đi nhanh nhỉ, ghế này em ngồi nóng rồi nha!', 'câu AI được làm sạch (bỏ ngoặc kép/xuống dòng)');
+  assert.deepStrictEqual(sentAi[0].allowedMentions, { parse: [] });
+  assert(seenPrompt.user.includes('đi nạp pin') && !/<@/.test(seenPrompt.user), 'AI được đưa lời bot chính (đã bỏ tag)');
+  assert(/BOT NHỎ/.test(seenPrompt.system) && /Ví dụ giọng/.test(seenPrompt.user), 'prompt có vai + ví dụ giọng');
+  console.log('ok - AI: đáp lại lời bot chính, câu được làm sạch');
+
+  chat.resetForTest(); sentAi.length = 0;
+  assert.strictEqual(await chat.say(aiClient, 'concede', { env: {}, generate: async () => { throw new Error('quota'); } }), true);
+  assert(chat.LINES.concede[chat.personaOf()].includes(sentAi[0].content), 'AI lỗi -> câu có sẵn');
+  chat.resetForTest(); sentAi.length = 0;
+  assert.strictEqual(await chat.say(aiClient, 'concede', { env: {}, generate: async () => '@everyone' }), true);
+  assert(chat.LINES.concede[chat.personaOf()].includes(sentAi[0].content), 'AI trả rác/quá ngắn -> câu có sẵn');
+  chat.resetForTest(); sentAi.length = 0;
+  const t1 = Date.now();
+  assert.strictEqual(await chat.say(aiClient, 'victory', { env: {}, aiTimeoutMs: 150, generate: () => new Promise(() => {}) }), true);
+  assert(Date.now() - t1 < 1500 && chat.LINES.victory[chat.personaOf()].includes(sentAi[0].content), 'AI treo -> sau trần AI dùng câu có sẵn');
+  console.log('ok - AI lỗi/rác/treo đều rơi về câu có sẵn');
+
+  assert.strictEqual(chat.sanitizeLine('<@1> @everyone hi'), 'hi'.length >= 8 ? 'hi' : '', 'quá ngắn bị loại');
+  assert(!/@|<@/.test(chat.sanitizeLine('Chào <@123456789> và @here nhé các bạn ơi!!!')));
+  assert(chat.sanitizeLine('x'.repeat(600)).length <= 281);
+  // nhớ câu bot chính: chỉ dùng khi đủ mới
+  chat.resetForTest();
+  chat.noteMainLine('Hừ, ta lui binh một lát thôi!', 1_000);
+  assert.strictEqual(chat.latestMainLine({ since: 0, now: 2_000 }), 'Hừ, ta lui binh một lát thôi!');
+  assert.strictEqual(chat.latestMainLine({ since: 5_000, now: 6_000 }), '', 'câu cũ hơn mốc since thì bỏ');
+  assert.strictEqual(chat.latestMainLine({ since: 0, maxAgeMs: 500, now: 2_000 }), '', 'quá cũ thì bỏ');
+  console.log('ok - nhớ/lọc câu của bot chính');
+
   // Quy tắc rời phòng 2 chiều (bổ sung): bot chính vắng thì KHÔNG BAO GIỜ rời, dù chờ bao lâu
   const never = { released: false, joinedAt: 1_000, mainInRoom: false, mainSince: 0, seenMainLeft: true };
   assert.strictEqual(decideRelease(never, 1e12, cfg), null, 'bot chính vắng nhiều giờ vẫn giữ phòng');
