@@ -1,4 +1,5 @@
 'use strict';
+process.env.CHAT_ICONS = process.env.CHAT_ICONS || 'off'; // test cũ so khớp đúng câu chữ -> tắt icon; test icon bật riêng bằng iconEnv
 const assert = require('assert');
 const { decideRelease } = require('./logic');
 const cfg = { stableMs: 45_000, strayMs: 600_000 };
@@ -83,7 +84,7 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   assert.strictEqual(sentAi[0].content, 'Chị lớn đi nhanh nhỉ, ghế này em ngồi nóng rồi nha!', 'câu AI được làm sạch (bỏ ngoặc kép/xuống dòng)');
   assert.deepStrictEqual(sentAi[0].allowedMentions, { parse: [] });
   assert(seenPrompt.user.includes('đi nạp pin') && !/<@/.test(seenPrompt.user), 'AI được đưa lời bot chính (đã bỏ tag)');
-  assert(/TIỂU NHẤT/.test(seenPrompt.system) && /bế quan/.test(seenPrompt.system) && /Ví dụ giọng/.test(seenPrompt.user), 'prompt có vai + giọng võ hiệp + ví dụ giọng');
+  assert(/TIỂU NHẤT/.test(seenPrompt.system) && seenPrompt.system.includes(chat.currentTopic({}, {}).v.awayWord) && /Ví dụ giọng/.test(seenPrompt.user), 'prompt có vai + thế giới của chủ đề hôm nay + ví dụ giọng');
   console.log('ok - AI: đáp lại lời bot chính, câu được làm sạch');
 
   chat.resetForTest(); sentAi.length = 0;
@@ -103,6 +104,18 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   assert(await chat.sayBanter(aiClient, { env: {}, slot: 'banter', generate: async () => 'Hừ, ngươi luyện từ từ đi, ta giữ đại sảnh cho!' }));
   assert.strictEqual(sentAi[0].reply, undefined, 'không có id tin để reply -> gửi như cũ');
   console.log('ok - reply đúng tin của bot chính (say + sayBanter), không ping');
+
+  // ---- icon riêng của bot nhỏ ----
+  const ICON_ON = { CHAT_ICONS: '<:tieunhat:123456789012345678> 🌙', CHAT_ICON_RATE: '1' };
+  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi!', 'loli', { env: { ...ICON_ON, CHAT_ICONS: '🌙' }, rng: () => 0 }), 'Hức thua rồi! 🌙', 'bỏ icon lạ, gắn icon của bot ở cuối');
+  assert.strictEqual(chat.withIcon('Hức thua rồi', 'loli', { env: { CHAT_ICONS: '<:tieunhat:123456789012345678>', CHAT_ICON_RATE: '1' } }), 'Hức thua rồi <:tieunhat:123456789012345678>', 'hỗ trợ emoji server');
+  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi', 'loli', { env: { CHAT_ICONS: '🌙', CHAT_ICON_RATE: '0' } }), 'Hức thua rồi', 'tỉ lệ 0 -> không icon nhưng vẫn bỏ icon lạ');
+  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi', 'loli', { env: { CHAT_ICONS: 'off' } }), 'Hức 😭 thua rồi', 'off -> giữ nguyên');
+  assert.deepStrictEqual(chat.iconsFrom({}), ['🌙', '🍃', '❄️', '💫'], 'mặc định có bộ icon riêng');
+  chat.resetForTest(); sentAi.length = 0;
+  assert.strictEqual(await chat.say(aiClient, 'concede', { env: {}, iconEnv: { CHAT_ICONS: '🌙', CHAT_ICON_RATE: '1' } }), true);
+  assert(sentAi[0].content.endsWith(' 🌙'), 'câu gửi đi có icon riêng của bot nhỏ');
+  console.log('ok - icon riêng của bot nhỏ: bỏ icon lạ, gắn icon của mình, hỗ trợ emoji server, tắt/tỉ lệ bằng ENV');
 
   chat.resetForTest(); sentAi.length = 0;
   assert.strictEqual(await chat.say(aiClient, 'concede', { env: {}, generate: async () => { throw new Error('quota'); } }), true);

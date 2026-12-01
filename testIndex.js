@@ -1,4 +1,5 @@
 'use strict';
+process.env.CHAT_ICONS = process.env.CHAT_ICONS || 'off'; // test cũ so khớp đúng câu chữ -> tắt icon; test icon bật riêng bằng iconEnv
 // Test luồng thật của index.js (bot nhỏ) với discord.js / @discordjs/voice giả — không cần token/mạng. Chạy: node testIndex.js
 const assert = require('assert');
 const Module = require('module');
