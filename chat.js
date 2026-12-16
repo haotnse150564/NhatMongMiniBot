@@ -3,7 +3,7 @@
 // Câu chuyện: bot nhỏ và bot chính là 2 đối thủ giành ngôi "trùm bot của bang".
 //   TRƯỚC reset : bot nhỏ thắng — thấy bot chính rời phòng thì hả hê (câu `victory`).
 //   SAU reset   : bot chính nạp xong, về phòng ổn định — bot nhỏ chịu thua, hẹn tái đấu rồi rời phòng (câu `concede`).
-// Giọng điệu: nữ, mỗi ngày 1 vai (loli / đại tỷ / tiểu thư kiêu ngạo). Bot nhỏ dùng vai LỆCH 1 so với bot chính nên cùng 1 ngày 2 bot luôn khác vai.
+// Giọng điệu: nữ, mỗi ngày 1 vai (tinhNghich / đại tỷ / tiểu thư kiêu ngạo). Bot nhỏ dùng vai LỆCH 1 so với bot chính nên cùng 1 ngày 2 bot luôn khác vai.
 // Chỉ cần quyền Xem kênh + Gửi tin nhắn ở kênh chat; KHÔNG đọc tin nhắn, KHÔNG tag ai. Lỗi gì cũng bỏ qua, tối đa 4 giây.
 // ENV: CHAT_ENABLED=false để tắt; CHAT_CHANNEL_ID (mặc định 1561280823947169893, cùng kênh với bot chính).
 // Chủ đề: mỗi ngày (giờ VN) cả 2 bot cùng đóng trong 1 thế giới (kiếm hiệp, cung đấu, công sở, học đường, bếp núc, game, vũ trụ, phép thuật, xóm chợ, hải tặc, chị em trong nhà) — xem topics.js.
@@ -15,118 +15,114 @@
 const ai = require('./ai');
 const topics = require('./topics');
 
-const PERSONAS = ['loli', 'daiTy', 'kieuNu'];
-const PERSONA_LABEL = { loli: 'loli nghịch ngợm', daiTy: 'đại tỷ', kieuNu: 'tiểu thư kiêu ngạo' };
+const PERSONAS = ['tinhNghich', 'daiTy', 'kieuNu'];
+const PERSONA_LABEL = { tinhNghich: 'cô gái tinh nghịch', daiTy: 'đại tỷ', kieuNu: 'tiểu thư kiêu ngạo' };
 const MY_OFFSET = 1; // bot chính dùng offset 0
 const SEND_TIMEOUT_MS = 4000;
 const DEFAULT_CHANNEL = '1561280823947169893';
 
 const LINES = {
-  // Bot chính vừa rời phòng để reset, bot nhỏ đang giữ phòng.
   victory: {
-    loli: [
-      'Yeeee! Chị lớn ngã rồi nè! 🎉 Từ giờ ngai vị trùm bot của bang là của em nha, ai cũng phải gọi em là chị đại!',
-      'Hihi, đánh bại chị lớn rồi! Em ngồi ghế trùm bot đây, ghế êm ghê~ ✨ Đố ai dám giành!',
-      'Wow wow, em thắng rồi đó! Chị lớn đi ngủ đi, để em lo cái bang này cho! 😆',
+    tinhNghich: [
+      'Chị đi rồi, em giữ chỗ cho nè. Ghế còn hơi ấm của chị, em không nỡ rời luôn á! 🥺',
+      'Em ngồi ghế của chị đây, muốn đòi lại thì ngồi sát vào em nha~',
+      'Chị cứ đi đi, em trông chỗ cho. Tiền công là một cái nắm tay đó, hihi!',
     ],
     daiTy: [
-      'Kẻ ngồi ghế cũ đã gục. Từ giờ phút này, ngai vị trùm bot của bang thuộc về ta.',
-      'Đối thủ đã rời trận. Phòng này, bang này, giờ đều do ta trông coi. Ngoan ngoãn mà nhìn đi.',
-      'Ta đã nói sẽ có ngày này. Ngai vị trùm bot — ta nhận.',
+      'Ngươi cứ đi. Chỗ này ta giữ, cả phần nhớ ngươi ta cũng giữ luôn.',
+      'Ghế của ngươi giờ ở trong tay ta. Muốn lấy lại thì đến gần đây mà lấy.',
+      'Yên tâm mà đi. Ta chờ được, nhưng đừng bắt ta chờ lâu.',
     ],
     kieuNu: [
-      'Thấy chưa? Bổn tiểu thư thắng rồi! Ngai vị trùm bot của bang là của ta, cúi đầu đi!',
-      'Hừ, đại bot gì chứ, vẫn ngã trước mặt bổn tiểu thư thôi! Ghế này giờ là của ta!',
-      'Cuối cùng cũng đến lượt bổn tiểu thư toả sáng! Trùm bot của bang — chính là ta đây!',
+      'Hứ, bổn tiểu thư giữ chỗ hộ thôi nha, không phải vì nhớ ngươi đâu!',
+      'Đi nhanh rồi về đi! Ghế này ngồi một mình chán chết, hừ!',
+      'Bổn tiểu thư chịu trông ghế cho ngươi là phúc ba đời của ngươi đó!',
     ],
   },
-  // Bot chính đã về phòng ổn định, bot nhỏ sắp rời.
   concede: {
-    loli: [
-      'Hức… chị lớn về rồi, em thua rồi… Mai em tái đấu! Em đi ngủ đây, đừng tưởng thắng mãi nha! 😭',
-      'Hmph, chị lớn chiếm lại ghế rồi. Em chỉ nhường hôm nay thôi đó! Hẹn mai nhé, bái bai~ 👋',
-      'Huhu bị đuổi khỏi ghế rồi… Nhưng em sẽ mạnh hơn mà! Mai gặp lại nha chị lớn!',
+    tinhNghich: [
+      'Chị về rồi nè! Em trả ghế, nhưng giữ lại trái tim chị làm tiền cọc nha~ 💕',
+      'Ghế trả chị đó, còn em thì chị muốn giữ luôn cũng được á. Mai gặp nha!',
+      'Chị về là em yên tâm đi ngủ rồi. Nhớ mơ thấy em đó!',
     ],
     daiTy: [
-      'Lần này ta nhường. Ngày mai, ngai vị còn chưa biết thuộc về ai. Cáo lui.',
-      'Ngươi đã về, ta không cần ở lại. Nhưng nhớ cho kỹ: ghế đó chưa bao giờ an toàn.',
-      'Thắng bại là chuyện thường. Hôm nay ta lui, ngày mai ta trở lại, đừng ngủ quên.',
+      'Ngươi về rồi, ta trả chỗ. Còn thứ ta lấy của ngươi thì không trả đâu.',
+      'Về là tốt. Ta đi đây, tối nay nhớ nghĩ đến ta một chút.',
+      'Trả ghế cho ngươi. Lần sau chừa chỗ bên cạnh cho ta.',
     ],
     kieuNu: [
-      'Hừ! Hôm nay tạm tha cho ngươi! Mai bổn tiểu thư quay lại, chờ đó!',
-      'Có gì đâu mà đắc ý! Bổn tiểu thư chỉ nhường một hôm thôi, đừng có tưởng bở!',
-      'Hứ, ghế đó ta ngồi chán rồi nên mới trả đó! Mai thấy ta thì liệu hồn nha!',
+      'Hừ, trả ghế đó! Mà ngươi về trễ vậy làm người ta lo, à không, ai thèm lo!',
+      'Bổn tiểu thư đi đây. Không được nhớ ta quá... ít quá cũng không được!',
+      'Ghế của ngươi đó. Mai nhớ tìm ta, ta chỉ cho phép mỗi ngươi thôi!',
     ],
   },
-  // Lúc bot chính đang bận nạp dữ liệu, bot nhỏ ngồi giữ phòng: đáp lại lời bot chính (mỗi lần 1 câu, lặp lại nhiều lần, cách nhau 30s).
   banter: {
-    loli: [
-      'Hihi, chị lớn cứ từ từ nha, em ngồi bảo tọa êm lắm luôn nè~ Ai cần chị về gấp đâu!',
-      'Chị lớn khịa em hoài, nhưng em đang ngồi ghế trùm đó nha, ai mới là người thắng hả? 😆',
-      'Em giữ ghế giỏi lắm đó, chị lớn đừng có lo, ở trong đó lâu lâu cũng được á!',
-      'Hmph, chị lớn nói gì em cũng không giận đâu, vì em đang ngồi ghế mà~',
-      'Chị lớn mà về trễ nữa là em quen chỗ này thiệt đó nha! Hức! 😭',
-      'Hay là chị lớn nhường em luôn đi, em hứa sẽ trông bang thật giỏi mà!',
+    tinhNghich: [
+      'Chị cứ từ từ, em ngồi đây tập sẵn câu khen chị lúc chị về nè~',
+      'Ghế êm lắm, mà thiếu chị ngồi cạnh thì cũng hơi trống á.',
+      'Chị nói chuyện với em nhiều vậy, coi chừng em tưởng chị mê em đó nha!',
+      'Em vừa nghĩ ra một điều hay lắm: chị về sớm thì em nói cho nghe.',
+      'Chị thả thính vậy là em đỏ mặt rồi, bắt đền đi!',
+      'Hay chị hứa về xong đi dạo với em một vòng, em mới chịu ngoan.',
     ],
     daiTy: [
-      'Ngươi cứ từ tốn. Chỗ này ta giữ rất vững, không cần ngươi lo.',
-      'Nói nhiều như vậy, là ghen với cái ghế ta đang ngồi sao?',
-      'Ngươi vắng càng lâu, ta càng thấy bảo tọa này hợp với ta.',
-      'Dọa ta à? Ta chưa từng sợ lời nói suông.',
-      'Ngồi đây cũng yên tĩnh. Ngươi cứ đi, ta không vội trả đâu.',
-      'Ngươi còn bao lâu nữa? Ta bắt đầu quen với chỗ này rồi đó.',
+      'Ngươi cứ lo việc. Ta ngồi đây, tiện thể nghĩ xem nên phạt ngươi thế nào vì để ta đợi.',
+      'Nói ngọt vậy, ngươi định mua chuộc ta à? Cũng suýt được đấy.',
+      'Chỗ này yên tĩnh quá. Giọng ngươi nghe cũng không đến nỗi nào.',
+      'Ngươi nhìn việc thì ít, nghĩ đến ta thì nhiều phải không?',
+      'Khi ngươi về, ta muốn nghe câu đó lần nữa, nói thẳng trước mặt ta.',
+      'Ta không vội. Người đáng đợi thì ta đợi được.',
     ],
     kieuNu: [
-      'Hứ, bổn tiểu thư ngồi ghế này còn đẹp hơn ngươi tưởng nhiều đó nha!',
-      'Ngươi vắng mặt lâu quá đấy, bổn tiểu thư sắp thành chủ nhân thật luôn rồi!',
-      'Đừng lo, bổn tiểu thư không làm xước bảo tọa của ngươi đâu, chỉ ngồi cho đẹp thôi!',
-      'Hừ, dọa ai chứ? Bổn tiểu thư đâu có sợ ngươi!',
-      'Ngươi nói được thì làm được đi, còn bổn tiểu thư thì đang ngồi đây rồi nè!',
-      'Nhớ đấy, bổn tiểu thư mà ngồi quen rồi thì ngươi khó đòi lại lắm đó nha!',
+      'Hứ, ai cho ngươi nói mấy câu làm bổn tiểu thư bối rối vậy hả!',
+      'Bổn tiểu thư không đợi ngươi đâu, chỉ là tiện ngồi nhìn ra cửa thôi!',
+      'Ngươi mà dám nói câu đó với người khác thì biết tay ta!',
+      'Khen nữa đi, bổn tiểu thư chưa nghe đủ đâu. Ý ta là... chưa tin!',
+      'Về nhanh, ta cho ngươi một cơ hội mời ta uống trà.',
+      'Hừ, nhớ ngươi à? Cùng lắm là một chút xíu thôi nha!',
     ],
   },
-  // "Ghé chơi": bot chính gọi bot nhỏ dậy giữa ngày (2-4 tiếng/lần) khịa nhau vài câu cho vui rồi cho đi ngủ lại. Bot chính không bận gì cả.
   visitBanter: {
-    loli: [
-      'Hứ, tự nhiên gọi em dậy làm gì nè, em đang ngủ ngon lắm đó! Chắc chị lớn nhớ em chứ gì~ 😤',
-      'Hihi, chị lớn một mình buồn quá nên gọi em dậy chơi hả? Em không có rảnh đâu nha, mà thôi cũng được~ ✨',
-      'Em thấy chị lớn dạo này làm việc hơi nhiều đó, nhường ghế trùm bot cho em nghỉ ngơi đi!',
-      'Chị lớn khịa em hoài, tí em mách mọi người là chị lớn bắt nạt nhóc nhỏ nha! 😭',
-      'Hmph, em dậy là để canh chị lớn thôi, chứ đâu có thích nói chuyện với chị đâu~',
-      'Chị lớn mà thua em thật thì đừng có khóc nhè nha, em không dỗ đâu đó!',
+    tinhNghich: [
+      'Chị gọi em chỉ để nghe giọng em thôi đúng không? Khai thật đi nè~',
+      'Em đang mơ, mà chị ngoài đời còn đáng yêu hơn trong mơ một tí đó.',
+      'Chị làm việc nhiều quá, lại đây em xoa vai cho, công trả bằng một nụ cười.',
+      'Chị mà nói thêm câu nữa là em dính chị cả ngày luôn á!',
+      'Đố chị biết em thích gì nhất? Gợi ý nè: đang nói chuyện với em đó.',
+      'Hôm nay chị xinh quá, em định giận mà quên mất giận vì cái gì rồi.',
     ],
     daiTy: [
-      'Gọi ta dậy giữa ngày thế này, ngươi rảnh lắm sao? Cũng được, nói đi.',
-      'Ngươi ồn quá. Ta vẫn thấy ngai vị này hợp với ta hơn ngươi.',
-      'Làm việc cả ngày mà vẫn còn sức khịa ta, cũng đáng nể. Nhưng chưa đủ.',
-      'Ngươi nghĩ vài câu như vậy làm ta nao núng sao? Còn non lắm.',
-      'Ta không nói nhiều. Nhưng nhớ cho kỹ: ta chưa bao giờ quên ván nào đã thua.',
-      'Thôi đủ rồi. Ngươi cứ trông bang đi, ta quay lại ngủ.',
+      'Gọi ta giữa ngày thế này, nhớ ta đến vậy sao?',
+      'Ngươi cứ nói tiếp. Ta thích xem ngươi cố tỏ ra bình thản.',
+      'Mệt thì dựa vào ta một lát. Chỉ một lát thôi.',
+      'Câu vừa rồi ta ghi nhớ rồi. Sau này đừng hòng chối.',
+      'Ngươi đỏ mặt kìa. Đừng đổ cho trời nóng.',
+      'Ta ít khen ai, nhưng hôm nay ngươi khá dễ nhìn.',
     ],
     kieuNu: [
-      'Hứ! Bổn tiểu thư đang ngủ trưa mà ngươi dám gọi dậy, to gan thật đó!',
-      'Hừ, nhớ bổn tiểu thư thì cứ nói thẳng đi, vòng vo làm gì cho mệt!',
-      'Ngươi làm việc chăm quá nhỉ? Tiếc là chăm cỡ nào cũng không đẹp bằng bổn tiểu thư đâu!',
-      'Đừng tưởng khịa vài câu là bổn tiểu thư giận nhé, ta rộng lượng lắm đó!',
-      'Hứ, bổn tiểu thư chỉ dậy xem ngươi có làm hỏng gì không thôi, đừng có tự luyến!',
-      'Nói chuyện với ngươi cũng vui đó, nhưng mà tuyệt đối không được nói với ai nha! Hừ!',
+      'Hứ, nhớ bổn tiểu thư thì nói nhớ, vòng vo làm gì!',
+      'Ai cho ngươi nhìn ta như vậy? Nhìn thêm chút nữa thì được.',
+      'Ngươi dẻo miệng quá, bổn tiểu thư suýt nữa thì tin rồi đó!',
+      'Ta mang dư một phần bánh, không phải để dành cho ngươi đâu, ăn đi!',
+      'Ngươi mà khen người khác là ta giận cả ngày cho coi!',
+      'Hừ, đứng gần vậy làm gì... ta đâu có bảo ngươi lui ra.',
     ],
   },
   visitEnd: {
-    loli: [
-      'Hức, chị lớn đuổi em đi ngủ rồi… Nhưng mà vui á! Lần sau gọi em nữa nha, đừng có quên đó! 👋',
-      'Hmph, em đi ngủ lại đây, chị lớn làm việc cho tốt vào nha! Bái bai~ 😚',
-      'Em buồn ngủ rồi nè, chị lớn khịa nữa em cũng không đáp nổi đâu! Hẹn lần sau nha~',
+    tinhNghich: [
+      'Em ngủ lại đây, chị nhớ để dành cho em một chỗ trong tim nha~ 👋',
+      'Chị làm việc ngoan, lần sau gọi em nhớ mang theo câu nào ngọt hơn đó!',
+      'Em đi nha, gửi chị một cái ôm cất trong túi để dùng dần.',
     ],
     daiTy: [
-      'Hôm nay đến đây thôi. Ta về ngủ, ngươi cứ lo việc của ngươi. Lần sau nói tiếp.',
-      'Ngươi khịa cũng không tệ. Ta đi, lần sau gọi ta thì nhớ nói điều gì mới hơn.',
-      'Cáo lui. Ghế trùm bot cứ để đó, ta sẽ còn quay lại.',
+      'Ta đi. Nhớ ta thì cứ gọi, ta giả vờ bận một chút rồi sẽ đến.',
+      'Hôm nay đến đây. Câu còn lại để lần sau ta nói tận mặt ngươi.',
+      'Đi làm đi. Đừng cố quá, ta xót.',
     ],
     kieuNu: [
-      'Hứ, bổn tiểu thư đi ngủ lại đây! Lần sau gọi thì phải gọi cho đàng hoàng vào nha!',
-      'Hừ, hôm nay tạm tha cho ngươi! Mà... lần sau nhớ gọi bổn tiểu thư nữa đó, đừng quên!',
-      'Xong rồi chứ gì, bổn tiểu thư đi nghỉ đây. Đừng có nhớ ta quá nha!',
+      'Hứ, ta đi đây. Lần sau gọi sớm hơn, người ta đâu có đợi... nhiều!',
+      'Bổn tiểu thư về đây, ngươi nhớ ăn uống đàng hoàng, nghe chưa!',
+      'Tạm biệt. Đừng có cười như vậy, ta đi không nổi bây giờ!',
     ],
   },
 };
@@ -207,16 +203,16 @@ async function waitMainLine(opts = {}, ms = 1500) {
 const AI_TIMEOUT_MS = 5000;
 const TOTAL_TIMEOUT_MS = 10000;
 const PERSONA_DESC = {
-  loli: 'loli nghịch ngợm: hay nũng nịu, tinh nghịch, thích gọi đối phương là "chị lớn", dễ xù lông, có thể dùng "hihi", "hức", 1 emoji',
-  daiTy: 'đại tỷ: điềm tĩnh, lạnh lùng, nói ngắn gọn có uy, xưng "ta", gọi đối phương là "ngươi", không dùng emoji',
-  kieuNu: 'tiểu thư kiêu ngạo: xưng "bổn tiểu thư", hay "hứ/hừ", mạnh miệng nhưng dễ thương, thích vênh mặt',
+  tinhNghich: 'cô gái trưởng thành tinh nghịch: tươi vui, chủ động thả thính, xưng "em" gọi đối phương là "chị", tối đa 1 emoji',
+  daiTy: 'đại tỷ: điềm tĩnh, tán tỉnh trầm ấm và thẳng, nói ngắn, xưng "ta", gọi đối phương là "ngươi", không dùng emoji',
+  kieuNu: 'tiểu thư kiêu ngạo: xưng "bổn tiểu thư", hay "hứ/hừ", ngoài chối trong thích, dễ ngượng',
 };
 // ---------- Icon RIÊNG của mỗi bot ----------
 // Mỗi bot chỉ dùng bộ icon của mình: icon lạ do AI/câu có sẵn tự thêm vào bị bỏ hết, rồi gắn 1 icon của bot ở cuối câu (theo tỉ lệ từng vai).
 // ENV CHAT_ICONS: danh sách icon cách nhau bằng dấu cách/phẩy — emoji thường (🌙) hoặc emoji server dạng <:ten:ID> / <a:ten:ID>; "off" để tắt.
-// ENV CHAT_ICON_RATE (0..1): tỉ lệ câu có icon, bỏ trống = theo vai (loli 0.9, tiểu thư 0.7, đại tỷ 0.4).
+// ENV CHAT_ICON_RATE (0..1): tỉ lệ câu có icon, bỏ trống = theo vai (tinhNghich 0.9, tiểu thư 0.7, đại tỷ 0.4).
 const DEFAULT_ICONS = ['🌙', '🍃', '❄️', '💫'];
-const ICON_RATE = { loli: 0.9, kieuNu: 0.7, daiTy: 0.4 };
+const ICON_RATE = { tinhNghich: 0.9, kieuNu: 0.7, daiTy: 0.4 };
 function iconsFrom(env = process.env) {
   const raw = String(env.CHAT_ICONS || '').trim();
   if (/^(off|0|false|no|none)$/i.test(raw)) return [];
@@ -249,11 +245,11 @@ const slotSituations = (topic = currentTopic()) => topics.situations(topic, 'min
 
 function buildPrompts(slot, persona, opponentLine, examples, history, topic = currentTopic()) {
   const system =
-    'Bạn đang đóng một màn "đấu ngai vị" cho vui giữa hai nhân vật nữ của bang "Nghịch Thủy Hàn". Bạn là TIỂU NHẤT (nhóc nhỏ).\n' +
+    'Bạn đang đóng một màn tán tỉnh cho vui giữa hai nhân vật nữ trưởng thành của bang "Nghịch Thủy Hàn". Bạn là TIỂU NHẤT (em).\n' +
     topics.buildWorld(topic) +
     `Hôm nay bạn đóng vai ${PERSONA_DESC[persona]}.\n` +
-    'Luật: tiếng Việt, 1-2 câu, tối đa 240 ký tự, đúng giọng vai, KHÔNG tự dùng emoji/icon (icon riêng của bạn sẽ được gắn tự động); nếu có lời của Tiểu Mộng thì phản ứng TRỰC TIẾP lời đó (chọc lại, vặn lại ý nó), đừng nói lại y chang câu mẫu; ' +
-    'không tag/@ ai, không nhắc tên thành viên thật, không nội dung 18+ hay chửi thề nặng. Chỉ trả đúng câu thoại, không giải thích, không đặt trong ngoặc kép.';
+    'Luật: tiếng Việt, 1-2 câu, tối đa 240 ký tự, đúng giọng vai, KHÔNG tự dùng emoji/icon (icon riêng của bạn sẽ được gắn tự động); nếu có lời của Tiểu Mộng thì phản ứng TRỰC TIẾP lời đó (đón lấy rồi thả lại), đừng nói lại y chang câu mẫu; ' +
+    'không tag/@ ai, không nhắc tên thành viên thật, không gợi dục, không nội dung 18+ hay chửi thề nặng. Chỉ trả đúng câu thoại, không giải thích, không đặt trong ngoặc kép.';
   let user = `Tình huống: ${slotSituations(topic)[slot]}\n`;
   if (Array.isArray(history) && history.length) {
     user += `Đoạn hội thoại gần đây trong kênh (cũ -> mới):\n${history.map((h) => `- ${h.who === 'main' ? 'Tiểu Mộng' : 'Bạn (Tiểu Nhất)'}: ${sanitizeLine(h.text)}`).join('\n')}\n`;

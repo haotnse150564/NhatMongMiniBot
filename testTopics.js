@@ -50,10 +50,11 @@ t('ngẫu nhiên (không theo thứ tự cố định) nhưng công bằng: mỗ
   assert.strictEqual(topics.topicOf(tsOfDay(base + 5)).id, topics.topicOf(tsOfDay(base + 5)).id, 'cùng ngày -> cùng kết quả');
 });
 
-t('có chủ đề chị em trong nhà (chị gái vs em gái)', () => {
+t('chủ đề chung nhà: hai người trưởng thành, không ruột thịt; mọi thế giới đều là tán tỉnh giữa người lớn', () => {
   const x = topics.resolve('chiem');
-  assert(x && /chị gái/.test(x.setting) && /em gái/.test(x.setting));
-  assert(topics.buildWorld(x).includes('Tiểu Mộng') && topics.situations(x, 'mini').concede.includes('ghế sofa') && topics.situations(x, 'main').defeat.includes('ngôi Bà Chủ Nhà'));
+  assert(x && /không có quan hệ ruột thịt/.test(x.setting));
+  assert(!/chị em|em gái|chị gái/.test(topics.buildWorld(x)));
+  for (const y of topics.TOPICS) assert(/trưởng thành|giảng viên/.test(y.setting) && /tán tỉnh|thả thính/.test(y.setting), y.id);
 });
 
 t('trong 1 ngày giờ VN không đổi chủ đề; qua nửa đêm giờ VN thì đổi', () => {
@@ -109,7 +110,7 @@ t('tình huống từng câu: đủ câu cho cả 2 bot, không lỗi/undefined,
     assert(main.banter.includes(x.v.awayNow) && mini.banter.includes(x.v.awayNow), `${x.id}: banter`);
   }
   const d = topics.situations(topics.resolve('wuxia'), 'main').defeat;
-  assert(d.includes('vào bế quan để vận công hồi phục') && d.includes('hẹn xuất quan đòi lại bảo tọa'), 'kiếm hiệp giữ nguyên ý cũ');
+  assert(d.includes('vào bế quan để vận công hồi phục') && d.includes('hẹn xuất quan sẽ về với em'), 'kiếm hiệp giữ nguyên ý cũ');
 });
 
 t('bộ lọc từ công nghệ: mọi chủ đề chặn bot/Google Sheet/dữ liệu; chủ đề game cho phép online/update, vũ trụ cho phép năng lượng', () => {

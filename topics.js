@@ -40,7 +40,7 @@ const TOPICS = [
   {
     id: 'wuxia',
     label: 'Kiếm hiệp / tiên hiệp',
-    setting: 'đây là màn đấu khẩu giữa hai nữ cao thủ cùng một bang trong giang hồ võ hiệp/tiên hiệp, đang tranh ngôi Bang Chủ (bảo tọa/ngai vị)',
+    setting: 'hai nữ hiệp trưởng thành cùng một bang trong giang hồ võ hiệp/tiên hiệp, ngoài miệng làm cao nhưng đang tán tỉnh nhau',
     banKind: 'đời thường/công nghệ',
     tongue: 'giang hồ',
     allow: [],
@@ -66,7 +66,7 @@ const TOPICS = [
   {
     id: 'cungdau',
     label: 'Cung đấu hậu cung',
-    setting: 'đây là màn đấu khẩu giữa hai phi tần cùng sống trong hậu cung thời cổ, đang tranh ngôi Hoàng Hậu (phượng vị, ghế chủ chính cung)',
+    setting: 'hai nữ quan trưởng thành trong cung cổ, mượn chuyện lễ nghi để ngầm thả thính nhau',
     banKind: 'công nghệ',
     tongue: 'hậu cung cổ trang',
     allow: [],
@@ -81,11 +81,7 @@ const TOPICS = [
     noInvent: 'tên cung điện, phẩm vị hay chức tước khác, không bịa mưu kế hại người',
     note: 'thuốc thang/bệnh tình',
     scene: 'cảnh hậu cung (hoa lê rụng, đèn lồng, trà gừng)',
-    themes: [
-      'nhắc khéo chuyện bệ hạ khen ai nhiều hơn để khịa (chỉ úp mở, không kể chuyện riêng tư)',
-      'khen đối thủ hết lời kiểu mật ngọt nhưng ý là mỉa mai',
-      'giả vờ lo lắng cho phượng thể của đối thủ để chọc',
-    ],
+    themes: ['mượn chuyện lễ nghi để ghé sát chỉnh trâm cài cho đối phương'],
     v: {
       group: 'hậu cung', title: 'Hoàng Hậu', seat: 'phượng vị Hoàng Hậu', seatShort: 'phượng vị', place: 'chính điện', guard: 'trông coi chính điện',
       leave: 'về cung riêng tĩnh dưỡng cho khỏe lại', leaveShort: 'về cung tĩnh dưỡng', awayWord: 'tĩnh dưỡng', awayNow: 'đang tĩnh dưỡng ở cung riêng chưa trở lại chính điện được',
@@ -96,7 +92,7 @@ const TOPICS = [
   {
     id: 'congso',
     label: 'Công sở',
-    setting: 'đây là màn đấu khẩu giữa hai nữ nhân viên cùng một công ty, đang tranh chiếc ghế Trưởng Phòng (ghế sếp, ghế trưởng nhóm)',
+    setting: 'hai nữ đồng nghiệp trưởng thành cùng công ty, tán tỉnh nhau giữa giờ làm',
     banKind: 'công nghệ/máy móc',
     tongue: 'công sở',
     allow: ['update'],
@@ -111,11 +107,7 @@ const TOPICS = [
     noInvent: 'tên dự án, tên khách hàng, con số doanh thu/chỉ tiêu cụ thể',
     note: 'nghỉ phép/chuyện riêng',
     scene: 'cảnh văn phòng (cà phê nguội, tiếng máy in, đèn tăng ca)',
-    themes: [
-      'khịa chuyện đi trễ, tăng ca hay uống cà phê trừ bữa',
-      'mỉa mai ai làm việc nhiều hơn ai trước mặt sếp',
-      'giả vờ khen đồng nghiệp rồi cài một câu chọc',
-    ],
+    themes: [],
     v: {
       group: 'công ty', title: 'Trưởng Phòng', seat: 'ghế Trưởng Phòng', seatShort: 'ghế sếp', place: 'phòng làm việc', guard: 'trông giữ phòng làm việc',
       leave: 'xin nghỉ phép vài hôm để lấy lại sức', leaveShort: 'đi nghỉ phép', awayWord: 'nghỉ phép', awayNow: 'đang nghỉ phép chưa đi làm lại được',
@@ -126,7 +118,7 @@ const TOPICS = [
   {
     id: 'hocduong',
     label: 'Học đường',
-    setting: 'đây là màn đấu khẩu giữa hai nữ sinh cùng một lớp ở trường học, đang tranh chức Lớp Trưởng (ghế lớp trưởng, vị trí đứng đầu lớp)',
+    setting: 'hai nữ giảng viên trẻ cùng một học viện, tán tỉnh nhau giữa giờ nghỉ',
     banKind: 'công nghệ',
     tongue: 'học đường',
     allow: [],
@@ -141,22 +133,18 @@ const TOPICS = [
     noInvent: 'tên môn học, tên thầy cô, con số điểm cụ thể',
     note: 'bài vở/chuyện nghỉ học',
     scene: 'cảnh trường học (tiếng trống, phấn bảng, hành lang đầy nắng)',
-    themes: [
-      'khịa chuyện điểm số, chép bài hay quên mang vở một cách hài hước',
-      'mỉa mai kiểu "lớp trưởng gương mẫu" nhưng thực ra là ganh đua',
-      'dọa nhẹ kiểu "ghi tên vào sổ đầu bài" cho vui',
-    ],
+    themes: [],
     v: {
       group: 'lớp', title: 'Lớp Trưởng', seat: 'ghế Lớp Trưởng', seatShort: 'ghế lớp trưởng', place: 'lớp học', guard: 'trông coi lớp học',
       leave: 'xin nghỉ học vài hôm để nghỉ ngơi lấy lại sức', leaveShort: 'xin nghỉ học', awayWord: 'nghỉ học', awayNow: 'đang nghỉ học chưa quay lại lớp được',
-      backWord: 'đi học lại', backState: 'khỏe re, sẵn sàng đấu tiếp', chores: 'việc lớp', calmDay: 'Giữa giờ ra chơi rảnh rỗi', practice: 'ôn bài',
+      backWord: 'đi học lại', backState: 'khỏe re, tươi tỉnh hẳn', chores: 'việc lớp', calmDay: 'Giữa giờ ra chơi rảnh rỗi', practice: 'ôn bài',
       noInventShort: 'môn học hay điểm số cụ thể',
     },
   },
   {
     id: 'bepnuc',
     label: 'Bếp núc / ẩm thực',
-    setting: 'đây là màn đấu khẩu giữa hai nữ đầu bếp cùng một nhà hàng, đang tranh chiếc mũ Bếp Trưởng (ghế bếp trưởng, quyền cầm muôi ở bếp chính)',
+    setting: 'hai nữ đầu bếp trưởng thành chung một gian bếp, tán tỉnh nhau bên bếp lửa',
     banKind: 'công nghệ',
     tongue: 'nhà bếp',
     allow: [],
@@ -171,11 +159,7 @@ const TOPICS = [
     noInvent: 'tên món ăn, công thức, tỉ lệ gia vị cụ thể',
     note: 'đi chợ/nấu nướng',
     scene: 'cảnh nhà bếp (khói bếp, mùi hành phi, nồi nước dùng sôi lục bục)',
-    themes: [
-      'khịa chuyện nêm nếm: chê mặn quá, nhạt toẹt hay cháy khét',
-      'thách nhau nấu một món để biết ai xứng đáng cầm muôi',
-      'than mệt vì đứng bếp cả ngày nhưng vẫn khoe tay nghề',
-    ],
+    themes: ['mời đối phương nếm thử món và xin một lời khen'],
     v: {
       group: 'nhà hàng', title: 'Bếp Trưởng', seat: 'ghế Bếp Trưởng', seatShort: 'ghế bếp trưởng', place: 'bếp chính', guard: 'trông coi bếp chính',
       leave: 'đi chợ sớm chọn nguyên liệu và nghỉ một chút cho lại sức', leaveShort: 'đi chợ sớm', awayWord: 'đi chợ', awayNow: 'đang đi chợ chưa về bếp được',
@@ -186,7 +170,7 @@ const TOPICS = [
   {
     id: 'esports',
     label: 'Game thủ / thi đấu',
-    setting: 'đây là màn đấu khẩu giữa hai nữ game thủ cùng một đội thi đấu, đang tranh ngôi Đội Trưởng (ghế đội trưởng, vị trí số 1 của đội)',
+    setting: 'hai nữ game thủ trưởng thành chung một đội, tán tỉnh nhau giữa các ván',
     banKind: 'công nghệ',
     tongue: 'game thủ',
     allow: ['server', 'update', 'reset', 'online/offline'],
@@ -201,11 +185,7 @@ const TOPICS = [
     noInvent: 'tên game, tên tướng/nhân vật, tên giải đấu, con số rank cụ thể',
     note: 'luyện tập/hồi máu',
     scene: 'cảnh phòng tập (tiếng gõ phím, đèn LED, ly trà sữa nguội)',
-    themes: [
-      'khịa chuyện lag, chết oan hay cầm nhầm tướng một cách hài hước',
-      'thách solo một ván cho biết ai mạnh hơn',
-      'đổ lỗi cho đồng đội/ping cao khi thua nhưng vẫn mạnh miệng',
-    ],
+    themes: [],
     v: {
       group: 'đội', title: 'Đội Trưởng', seat: 'ghế Đội Trưởng', seatShort: 'ghế đội trưởng', place: 'phòng tập của đội', guard: 'trấn giữ phòng tập của đội',
       leave: 'đi AFK hồi máu một lúc để lấy lại phong độ', leaveShort: 'đi AFK hồi máu', awayWord: 'AFK', awayNow: 'đang AFK hồi máu chưa quay lại được',
@@ -216,7 +196,7 @@ const TOPICS = [
   {
     id: 'vutru',
     label: 'Phi thuyền / vũ trụ',
-    setting: 'đây là màn đấu khẩu giữa hai nữ phi hành gia cùng một phi thuyền đang du hành giữa các vì sao, đang tranh ghế Thuyền Trưởng (ghế chỉ huy, khoang điều khiển)',
+    setting: 'hai nữ sĩ quan trưởng thành trên một phi thuyền, tán tỉnh nhau trong ca trực',
     banKind: 'công nghệ đời thường',
     tongue: 'du hành vũ trụ',
     allow: ['năng lượng'],
@@ -231,11 +211,7 @@ const TOPICS = [
     noInvent: 'tên hành tinh, tên phi thuyền, thông số kỹ thuật cụ thể',
     note: 'ngủ đông/hiệu chỉnh',
     scene: 'cảnh vũ trụ (sao trôi, ánh xanh của bảng điều khiển, ly cà phê lơ lửng)',
-    themes: [
-      'khịa chuyện chọn cung đường bay hay lạc đường giữa các vì sao',
-      'dọa nhẹ kiểu "sắp qua vùng sao nhiễu rồi đó"',
-      'than bay lâu quá nhưng vẫn mạnh miệng giữ ghế chỉ huy',
-    ],
+    themes: ['ví đối phương với quỹ đạo hay vì sao mình luôn hướng tới'],
     v: {
       group: 'phi thuyền', title: 'Thuyền Trưởng', seat: 'ghế Thuyền Trưởng', seatShort: 'ghế chỉ huy', place: 'khoang điều khiển', guard: 'trực khoang điều khiển',
       leave: 'vào buồng ngủ đông để hồi phục sức lực', leaveShort: 'vào buồng ngủ đông', awayWord: 'ngủ đông', awayNow: 'đang ngủ đông chưa thức dậy được',
@@ -246,7 +222,7 @@ const TOPICS = [
   {
     id: 'phapthuat',
     label: 'Học viện phép thuật',
-    setting: 'đây là màn đấu khẩu giữa hai nữ pháp sư cùng một học viện phép thuật trong thế giới giả tưởng, đang tranh ngôi Viện Trưởng (ngai viện trưởng, ghế đứng đầu học viện)',
+    setting: 'hai nữ pháp sư trưởng thành ở tháp phép, tán tỉnh nhau',
     banKind: 'công nghệ',
     tongue: 'pháp sư',
     allow: ['năng lượng'],
@@ -261,11 +237,7 @@ const TOPICS = [
     noInvent: 'tên câu thần chú, tên bùa chú, tên sách phép',
     note: 'luyện phép/nhập định',
     scene: 'cảnh học viện (nến lơ lửng, tiếng chuông tháp, sương trên mái đá)',
-    themes: [
-      'khịa chuyện niệm chú hỏng hay hóa phép nhầm một cách hài hước',
-      'trêu đối thủ bị chính phép của mình làm lố',
-      'thách nhau thi một bài phép nhỏ xem ai xứng ngồi ngai viện trưởng',
-    ],
+    themes: [],
     v: {
       group: 'học viện', title: 'Viện Trưởng', seat: 'ghế Viện Trưởng', seatShort: 'ngai viện trưởng', place: 'đại sảnh học viện', guard: 'trông coi đại sảnh học viện',
       leave: 'lên tháp nhập định để tụ lại ma lực', leaveShort: 'lên tháp nhập định', awayWord: 'nhập định', awayNow: 'đang nhập định trên tháp chưa xuống được',
@@ -276,7 +248,7 @@ const TOPICS = [
   {
     id: 'xomcho',
     label: 'Xóm chợ miền Tây',
-    setting: 'đây là màn đấu khẩu giữa hai chị cùng xóm ở một khu chợ quê miền Tây, đang tranh ngôi "Bà Trùm" của xóm (người có tiếng nói nhất xóm, ghế Tổ Trưởng khu phố)',
+    setting: 'hai cô chủ sạp trưởng thành ở khu chợ, tán tỉnh nhau lúc vãn khách',
     banKind: 'công nghệ',
     tongue: 'xóm chợ',
     allow: [],
@@ -291,11 +263,7 @@ const TOPICS = [
     noInvent: 'tên người thật trong xóm, tên chợ, giá cả cụ thể',
     note: 'buôn bán/đi chợ',
     scene: 'cảnh xóm chợ (tiếng xuồng máy, mùi cá kho, võng đong đưa)',
-    themes: [
-      'khịa chuyện bán hàng chậm, nói nhiều hay hay mặc cả',
-      'than "lo cả xóm" mệt quá nhưng vẫn mạnh miệng giữ ngôi',
-      'khoe cả xóm nể mình hơn, kiểu nói chuyện thân mật của người quê',
-    ],
+    themes: [],
     v: {
       group: 'xóm', title: 'Bà Trùm Xóm', seat: 'ngôi Bà Trùm Xóm', seatShort: 'ghế bà trùm', place: 'đầu xóm', guard: 'ngồi giữ đầu xóm',
       leave: 'đi chợ sớm rồi nằm võng nghỉ một chút cho lại sức', leaveShort: 'đi chợ sớm', awayWord: 'đi chợ', awayNow: 'đang đi chợ chưa về tới xóm',
@@ -306,7 +274,7 @@ const TOPICS = [
   {
     id: 'haitac',
     label: 'Hải tặc / ra khơi',
-    setting: 'đây là màn đấu khẩu giữa hai nữ hải tặc cùng một băng trên con tàu giữa biển cả, đang tranh ghế Thuyền Trưởng (ghế đứng bánh lái, ngôi chỉ huy cả băng)',
+    setting: 'hai nữ thuyền trưởng trưởng thành đi chung một con tàu, tán tỉnh nhau',
     banKind: 'công nghệ',
     tongue: 'hải tặc',
     allow: [],
@@ -321,11 +289,7 @@ const TOPICS = [
     noInvent: 'tên đảo, tên tàu, tên kho báu, số vàng bạc cụ thể',
     note: 'nghỉ dưỡng/hải trình',
     scene: 'cảnh biển (sóng vỗ mạn tàu, cờ phần phật, hải âu lượn)',
-    themes: [
-      'khịa chuyện say sóng, lạc hải trình hay đọc nhầm hải đồ',
-      'dọa nhẹ kiểu "dám giành bánh lái của ta à"',
-      'khoe cả băng chỉ nghe theo mình khi gặp bão',
-    ],
+    themes: ['ví đối phương là kho báu hoặc hướng la bàn của mình'],
     v: {
       group: 'băng', title: 'Thuyền Trưởng', seat: 'ghế Thuyền Trưởng', seatShort: 'ghế chỉ huy', place: 'boong tàu', guard: 'đứng giữ bánh lái ở boong tàu',
       leave: 'xuống khoang nghỉ dưỡng sức cho lành lặn lại', leaveShort: 'xuống khoang nghỉ dưỡng', awayWord: 'nghỉ dưỡng', awayNow: 'đang nghỉ dưỡng dưới khoang chưa lên boong được',
@@ -335,32 +299,27 @@ const TOPICS = [
   },
   {
     id: 'chiem',
-    label: 'Chị em trong nhà',
-    setting: 'đây là màn đấu khẩu giữa hai chị em gái ruột sống chung một nhà (Tiểu Mộng là chị gái, Tiểu Nhất là em gái), đang tranh ngôi "Bà Chủ Nhà" (người cả nhà nghe lời, giữ chiếc ghế sofa to nhất phòng khách)',
+    label: 'Bạn cùng nhà',
+    setting: 'hai cô gái trưởng thành thuê chung nhà (không có quan hệ ruột thịt), tán tỉnh nhau',
     banKind: 'công nghệ',
-    tongue: 'chị em trong nhà',
+    tongue: 'đời sống chung nhà',
     allow: [],
     translate: [
-      'khởi động lại / đang nạp dữ liệu = đang ngủ trưa, đi tắm, bị mẹ gọi xuống bếp phụ giúp, nằm ôm gối ngủ nướng; nạp xong = ngủ dậy, tắm xong, hết bị mẹ sai.',
-      'Google Sheet / dữ liệu = sổ chi tiêu của mẹ, cuốn album ảnh gia đình, sổ tay bí mật, đống tập vở cũ; mỗi dòng/ô là một trang sổ hay một tấm ảnh.',
+      'khởi động lại / đang nạp dữ liệu = đang ngủ trưa, đi tắm, đi siêu thị, nằm ôm gối ngủ nướng; nạp xong = ngủ dậy, tắm xong, đi chợ về.',
+      'Google Sheet / dữ liệu = sổ chi tiêu chung, cuốn album ảnh, sổ tay bí mật, tờ giấy nhớ dán tủ lạnh; mỗi dòng/ô là một trang sổ hay một tấm ảnh.',
       'nạp chậm = ngủ nướng chưa dậy, tắm lâu, dọn phòng còn dang dở; tiến độ = đã dọn xong mấy phòng, đã rửa mấy cái chén.',
       'giữ phòng voice = ngồi giữ phòng khách/giữ ghế sofa; ngai vị trùm bot = ngôi Bà Chủ Nhà, chiếc ghế sofa to nhất.',
     ],
-    flavor: 'Giọng chị em ruột chỉ là gia vị nhẹ (xưng hô thân mật chị - em, vài từ như ghế sofa, phòng khách, mẹ sai, dọn nhà),',
-    noShow: 'chuyện được cưng',
-    noInvent: 'tên người trong nhà, chuyện riêng tư, con số cụ thể',
+    flavor: 'Giọng bạn cùng nhà chỉ là gia vị nhẹ (xưng hô thân mật, vài từ như ghế sofa, phòng khách, nấu cơm, dọn nhà),',
+    noShow: 'chuyện đảm đang',
+    noInvent: 'tên người khác, chuyện riêng tư, con số cụ thể',
     note: 'ngủ nướng/việc nhà',
-    scene: 'cảnh trong nhà (quạt quay, tiếng tivi, mùi cơm mẹ nấu)',
-    themes: [
-      'dọa nhẹ kiểu "mách mẹ" nhưng thực ra chỉ để chọc cho vui',
-      'khịa chuyện ai dọn nhà lười, ai giành đồ ăn vặt hay giành chỗ ngồi',
-      'giành quyền chọn kênh tivi, nói như thể mình là chủ nhà',
-      'mè nheo kiểu chị em ruột: vừa chọc vừa thương',
-    ],
+    scene: 'cảnh trong nhà (quạt quay, tiếng tivi, mùi cơm mới)',
+    themes: [],
     v: {
       group: 'nhà', title: 'Bà Chủ Nhà', seat: 'ngôi Bà Chủ Nhà', seatShort: 'ghế sofa', place: 'phòng khách', guard: 'trông coi phòng khách',
       leave: 'đi ngủ trưa một giấc cho lại sức', leaveShort: 'đi ngủ trưa', awayWord: 'ngủ trưa', awayNow: 'đang ngủ trưa chưa dậy được',
-      backWord: 'ngủ dậy', backState: 'tươi tỉnh, sẵn sàng đấu tiếp', chores: 'việc nhà', calmDay: 'Giữa buổi chiều cuối tuần yên ả', practice: 'dọn dẹp',
+      backWord: 'ngủ dậy', backState: 'tươi tỉnh, má còn hằn vết gối', chores: 'việc nhà', calmDay: 'Giữa buổi chiều cuối tuần yên ả', practice: 'dọn dẹp',
       noInventShort: 'chuyện riêng trong nhà',
     },
   },
@@ -447,12 +406,13 @@ function resolve(x) {
 function buildWorld(t) {
   const ban = BAN.filter((b) => !(t.allow || []).includes(b.label)).map((b) => b.label).join(', ');
   return (
-    `THẾ GIỚI: ${t.setting}: "Tiểu Mộng" (chị lớn) và "Tiểu Nhất" (nhóc nhỏ). Có thể gọi nhau bằng tên hoặc "chị lớn/nhóc" tuỳ vai.\n` +
+    `THẾ GIỚI: ${t.setting}: "Tiểu Mộng" (chị) và "Tiểu Nhất" (em), cả hai đều là phụ nữ trưởng thành. Xưng hô theo vai.\n` +
+    `Ghế/ngôi vị chỉ là cái cớ để trêu và gần gũi nhau, KHÔNG phải để giành giật.\n` +
     `TUYỆT ĐỐI KHÔNG dùng từ ${t.banKind}: ${ban}. Hãy dịch sang ngôn ngữ ${t.tongue}:\n` +
     t.translate.map((x) => `- ${x}\n`).join('') +
-    'Văn phong: giống hai người đối thủ ĐANG NÓI CHUYỆN THẬT với nhau — tự nhiên, có cảm xúc, khịa qua khịa lại. ' +
+    'Văn phong: hai người đang tán tỉnh nhau thật — tự nhiên, dí dỏm, ngọt vừa phải, không sến, không gợi dục. ' +
     `${t.flavor} KHÔNG biến mỗi câu thành màn khoe ${t.noShow}. ` +
-    'Phản ứng TRỰC TIẾP vào điều đối phương vừa nói (vặn lại, mỉa mai, đáp trả, chọc vào chỗ yếu của nó). ' +
+    'Phản ứng TRỰC TIẾP vào điều đối phương vừa nói (đón lấy, thả lại, trêu cho ngượng). ' +
     `TUYỆT ĐỐI không tự bịa ${t.noInvent}; chuyện ${t.note} chỉ nhắc thoáng qua khi nói về việc đang ${t.v.awayWord}.\n` +
     'Cách xưng hô vẫn theo VAI của hôm nay; chỉ từ vựng và bối cảnh là của thế giới này.\n'
   );
@@ -462,18 +422,19 @@ function buildWorld(t) {
 function themesOf(t) {
   const v = t.v;
   return [
-    'vặn lại đúng ý đối thủ vừa nói bằng một câu mỉa mai',
-    'chê đối thủ ngồi/giữ ngai vị không xứng',
-    `khoe mình được cả ${v.group} tin cậy hơn`,
-    'giả vờ quan tâm nhưng thực ra là khịa',
-    'đòi đối thủ nhường ngôi, nói như thể sắp thành sự thật',
-    'trêu đối thủ lười, chậm chạp hoặc ngủ gật',
-    'nhắc lần đấu trước để khịa',
-    'dọa nhẹ kiểu "đợi đấy" nhưng dễ thương',
-    `than mệt vì phải lo ${v.chores} nhưng vẫn mạnh miệng`,
-    'cãi bướng, không chịu thua dù đuối lý',
-    'đặt một câu hỏi khiêu khích để đối thủ phải trả lời',
-    `tả nhanh ${t.scene} rồi khịa một câu`,
+    'khen thẳng một nét đáng yêu của đối phương rồi giả vờ như không có gì',
+    'thả thính bằng chơi chữ hoặc ví von với đồ vật quanh đó',
+    'đẩy kéo: làm cao một câu rồi lộ ra là rất thích',
+    'quan tâm chăm sóc (ăn uống, nghỉ ngơi, lạnh hay mệt) một cách tình tứ',
+    'ghen nhẹ, dỗi yêu, đòi được dỗ',
+    'rủ đối phương một buổi hẹn nho nhỏ hợp với thế giới hôm nay',
+    'hỏi một câu đố mẹo mà đáp án là chính đối phương',
+    'bắt bẻ câu đối phương vừa nói thành lời tỏ tình',
+    'nói nhỏ một lời thật lòng rồi ngượng, lảng sang chuyện khác',
+    'ra điều kiện đổi chác dễ thương (một nụ cười, một cái nắm tay)',
+    'làm nũng hoặc trêu cho đối phương đỏ mặt',
+    'giả vờ lạnh lùng nhưng hành động thì chiều hết mực',
+    `tả nhanh ${t.scene} rồi lái sang chuyện được ở cạnh nhau`,
     ...(t.themes || []),
   ];
 }
@@ -490,20 +451,20 @@ function situations(t, who) {
   const v = t.v;
   if (who === 'mini') {
     return {
-      victory: `Tiểu Mộng (chị lớn) vừa ${v.leaveShort}, còn bạn (Tiểu Nhất) đang ${v.guard}. Hãy hả hê nhận ${v.seat}.`,
-      concede: `Tiểu Mộng đã ${v.backWord}, ${v.backState}, trở lại ${v.place} đòi ${v.seatShort}. Bạn (Tiểu Nhất) chịu thua lần này, hẹn tái đấu hôm sau rồi lui về nghỉ ngơi.`,
-      visitBanter: `Tiểu Mộng vừa đánh thức bạn (Tiểu Nhất) dậy giữa ngày chỉ để khịa nhau cho vui (chị ấy không ${v.awayWord} hay bận gì cả). Bạn đang ngái ngủ nhưng vẫn đấu khẩu: đáp lại câu chị ấy vừa nói, mỗi lượt đưa ra 1 ý MỚI (than bị đánh thức, chọc chị ấy lo ${v.chores} nhiều, đòi ${v.seatShort}, hứa lần sau tái đấu…), tuyệt đối không lặp lại ý/câu đã nói.`,
-      visitEnd: `Tiểu Mộng vừa khịa nhau xong với bạn (Tiểu Nhất) và cho bạn đi ngủ lại. Hãy nói câu chào tạm biệt cuối cùng: chọc lại chị ấy 1 câu, hẹn lần sau đánh thức khịa tiếp rồi đi ngủ. Đây KHÔNG phải lúc chịu thua ${v.seatShort} hay chị ấy vừa ${v.backWord}.`,
-      banter: `Tiểu Mộng ${v.awayNow}; bạn (Tiểu Nhất) đang ${v.guard} hộ chị ấy. Hai bên cãi nhau tranh ngôi như hai đối thủ nói chuyện bình thường: đáp TRỰC TIẾP câu chị ấy vừa nói, khịa/vặn lại/đáp trả, mỗi lượt một ý MỚI (khoe ngồi ${v.seatShort} êm, chọc chị ấy về trễ, hứa giữ ghế, đòi ngôi ${v.title}…). Chuyện ${v.awayWord} chỉ nhắc thoáng qua, không kể lể ${v.noInventShort}. Tuyệt đối không lặp lại ý/câu đã nói.`,
+      victory: `Tiểu Mộng vừa ${v.leaveShort}, còn bạn (Tiểu Nhất) đang ${v.guard}. Hãy nói một câu tán tỉnh: giữ ${v.seat} hộ chị, nhớ chị, đòi công bằng một điều ngọt ngào.`,
+      concede: `Tiểu Mộng đã ${v.backWord}, ${v.backState}, trở lại ${v.place}. Bạn (Tiểu Nhất) trả ${v.seatShort}, nói một câu chia tay tình tứ, hẹn hôm sau rồi lui về nghỉ.`,
+      visitBanter: `Tiểu Mộng vừa đánh thức bạn (Tiểu Nhất) giữa ngày để trò chuyện tán tỉnh. Đáp TRỰC TIẾP câu chị ấy vừa nói bằng một ý MỚI để tán, không lặp ý đã nói, chưa chào tạm biệt.`,
+      visitEnd: `Cuộc trò chuyện sắp hết, bạn (Tiểu Nhất) đi ngủ lại. Chào tạm biệt Tiểu Mộng bằng một câu tình tứ, hẹn lần sau.`,
+      banter: `Tiểu Mộng ${v.awayNow}; bạn (Tiểu Nhất) đang ${v.guard} hộ chị ấy. Đáp TRỰC TIẾP câu chị ấy vừa nói bằng một ý MỚI để tán: đón thính, thả lại, trêu cho chị ấy ngượng. Không lặp ý đã nói.`,
     };
   }
   return {
-    defeat: `Bạn (Tiểu Mộng, chị lớn) sắp ${v.leave}, nên tạm thua hiệp này và để Tiểu Nhất ngồi giữ ${v.seat}. Hãy nói câu cuối trước khi ${v.leaveShort}: tức tối nhẹ, hẹn ${v.backWord} đòi lại ${v.seatShort}.`,
-    comeback: `Bạn (Tiểu Mộng) vừa ${v.backWord}, ${v.backState}, trở về ${v.place} và muốn đòi lại ${v.seat} từ Tiểu Nhất.`,
-    visitOpen: `${v.calmDay}, bạn (Tiểu Mộng) rảnh rỗi nên đánh thức Tiểu Nhất (đang ngủ) để khịa nhau cho vui, bạn KHÔNG ${v.awayWord} hay ${v.practice} gì cả. Hãy nói câu mở đầu gọi nó dậy, chọc nhẹ, nhắc chuyện ${v.seatShort}.`,
-    visitBanter: `Bạn (Tiểu Mộng) đang khịa nhau cho vui với Tiểu Nhất vừa bị bạn đánh thức giữa ngày (bạn không bận gì cả, không ${v.awayWord}). Hãy đáp lại câu Tiểu Nhất vừa nói, mỗi lượt đưa ra 1 ý MỚI (chọc lại, khoe cả ngày lo ${v.chores}, nhắc ${v.seatShort}…), tuyệt đối không lặp lại ý/câu đã nói.`,
-    visitEnd: `Bạn (Tiểu Mộng) đã khịa nhau xong với Tiểu Nhất, bảo nó đi ngủ lại còn bạn quay về lo ${v.chores}. Hãy nói câu kết thúc: chọc nó 1 câu cuối, hẹn lần sau đánh thức khịa tiếp. Đây KHÔNG phải lúc đòi lại ${v.seatShort} sau khi ${v.backWord}.`,
-    banter: `Bạn (Tiểu Mộng) ${v.awayNow}; Tiểu Nhất đang ${v.guard} hộ bạn. Hai bên cãi nhau tranh ngôi như hai đối thủ nói chuyện bình thường: đáp TRỰC TIẾP câu vừa rồi của đối phương, khịa/vặn lại/đáp trả, mỗi lượt một ý MỚI (ai xứng ngôi hơn, ai ngồi ghế có vững không, hẹn lúc ${v.backWord} sẽ đòi lại…). Chuyện ${v.awayWord} chỉ nhắc thoáng qua, không kể lể ${v.noInventShort}. Tuyệt đối không lặp lại ý/câu đã nói.`,
+    defeat: `Bạn (Tiểu Mộng) sắp ${v.leave}, nhờ Tiểu Nhất giữ ${v.seat}. Nói một câu tạm xa tình tứ, hẹn ${v.backWord} sẽ về với em.`,
+    comeback: `Bạn (Tiểu Mộng) vừa ${v.backWord}, ${v.backState}, trở về ${v.place} gặp lại Tiểu Nhất đã giữ ${v.seat} cho mình. Nói một câu đoàn tụ ngọt ngào.`,
+    visitOpen: `${v.calmDay}, bạn (Tiểu Mộng) rảnh nên đánh thức Tiểu Nhất vì muốn trò chuyện với em. Mở lời tán tỉnh, bạn KHÔNG ${v.awayWord} hay ${v.practice} gì cả.`,
+    visitBanter: `Bạn (Tiểu Mộng) đang trò chuyện tán tỉnh Tiểu Nhất. Đáp TRỰC TIẾP câu em ấy vừa nói bằng một ý MỚI để tán, không lặp ý đã nói, chưa chào tạm biệt.`,
+    visitEnd: `Bạn (Tiểu Mộng) phải quay về lo ${v.chores}. Chào tạm biệt Tiểu Nhất bằng một câu tình tứ, hẹn lần sau.`,
+    banter: `Bạn (Tiểu Mộng) ${v.awayNow}; Tiểu Nhất đang ${v.guard} hộ bạn. Đáp TRỰC TIẾP câu em ấy vừa nói bằng một ý MỚI để tán: đón thính, thả lại, trêu cho em ấy ngượng. Không lặp ý đã nói.`,
   };
 }
 

@@ -107,10 +107,10 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
 
   // ---- icon riêng của bot nhỏ ----
   const ICON_ON = { CHAT_ICONS: '<:tieunhat:123456789012345678> 🌙', CHAT_ICON_RATE: '1' };
-  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi!', 'loli', { env: { ...ICON_ON, CHAT_ICONS: '🌙' }, rng: () => 0 }), 'Hức thua rồi! 🌙', 'bỏ icon lạ, gắn icon của bot ở cuối');
-  assert.strictEqual(chat.withIcon('Hức thua rồi', 'loli', { env: { CHAT_ICONS: '<:tieunhat:123456789012345678>', CHAT_ICON_RATE: '1' } }), 'Hức thua rồi <:tieunhat:123456789012345678>', 'hỗ trợ emoji server');
-  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi', 'loli', { env: { CHAT_ICONS: '🌙', CHAT_ICON_RATE: '0' } }), 'Hức thua rồi', 'tỉ lệ 0 -> không icon nhưng vẫn bỏ icon lạ');
-  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi', 'loli', { env: { CHAT_ICONS: 'off' } }), 'Hức 😭 thua rồi', 'off -> giữ nguyên');
+  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi!', 'tinhNghich', { env: { ...ICON_ON, CHAT_ICONS: '🌙' }, rng: () => 0 }), 'Hức thua rồi! 🌙', 'bỏ icon lạ, gắn icon của bot ở cuối');
+  assert.strictEqual(chat.withIcon('Hức thua rồi', 'tinhNghich', { env: { CHAT_ICONS: '<:tieunhat:123456789012345678>', CHAT_ICON_RATE: '1' } }), 'Hức thua rồi <:tieunhat:123456789012345678>', 'hỗ trợ emoji server');
+  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi', 'tinhNghich', { env: { CHAT_ICONS: '🌙', CHAT_ICON_RATE: '0' } }), 'Hức thua rồi', 'tỉ lệ 0 -> không icon nhưng vẫn bỏ icon lạ');
+  assert.strictEqual(chat.withIcon('Hức 😭 thua rồi', 'tinhNghich', { env: { CHAT_ICONS: 'off' } }), 'Hức 😭 thua rồi', 'off -> giữ nguyên');
   assert.deepStrictEqual(chat.iconsFrom({}), ['🌙', '🍃', '❄️', '💫'], 'mặc định có bộ icon riêng');
   chat.resetForTest(); sentAi.length = 0;
   assert.strictEqual(await chat.say(aiClient, 'concede', { env: {}, iconEnv: { CHAT_ICONS: '🌙', CHAT_ICON_RATE: '1' } }), true);
@@ -257,7 +257,7 @@ const day0 = Date.UTC(2026, 11, 1, 0, 0, 0) - 7 * 3600 * 1000 + 3600 * 1000; // 
   assert(chat.LINES.banter[persona].includes(vNo), 'slot lạ -> về banter mặc định');
   let visitPrompt = '';
   await chat.sayBanter(vClient, { env: {}, slot: 'visitBanter', generate: async (p) => { visitPrompt = p.user; return 'Hứ, gọi em dậy làm gì nè, ngủ ngon lắm đó!'; }, context: 'Dậy đi nhóc!' });
-  assert(/đánh thức bạn \(Tiểu Nhất\) dậy giữa ngày/.test(visitPrompt) && !/tham ngộ bí kíp võ công bí truyền chưa xong/.test(visitPrompt), 'AI được nhắc đúng tình huống ghé chơi, không phải lúc nạp dữ liệu');
+  assert(/đánh thức bạn \(Tiểu Nhất\) giữa ngày/.test(visitPrompt) && !/tham ngộ bí kíp võ công bí truyền chưa xong/.test(visitPrompt), 'AI được nhắc đúng tình huống ghé chơi, không phải lúc nạp dữ liệu');
   const sentEnd = []; chat.resetForTest();
   assert.strictEqual(await chat.say({ channels: { fetch: async () => ({ send: async (p) => { sentEnd.push(p); } }) } }, 'visitEnd', { env: {} }), true);
   assert(chat.LINES.visitEnd[persona].includes(sentEnd[0].content) && sentEnd[0].flags === undefined, 'visitEnd là tin thường');
