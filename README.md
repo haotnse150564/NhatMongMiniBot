@@ -96,6 +96,10 @@ bot chính (tin THƯỜNG, câu kết) ──▶ bot nhỏ chào cuối bằng k
 - Lượt ghé chơi bot chính vẫn ở phòng suốt nên bot nhỏ không nói câu hả hê (`victory`) kể cả khi bot chính chớp rớt kết nối.
 - Test: `node testIndex.js visit` (có trong `npm test`).
 
+### Trêu cả kênh (sau mỗi lượt ghé chơi)
+
+Khi xong lượt ghé chơi, bot nhỏ chào cuối rồi **trêu mọi người 1 câu** ở kênh chat chung `1472424393215840374` (`tease.js`; đổi kênh bằng `TEASE_CHANNEL_ID`). Câu trêu nói chung cả kênh, không tag ai, không ping. Có `GEMINI_API_KEY` thì AI viết câu mới mỗi lần, không có/lỗi thì lấy 1 trong 10 câu có sẵn. Bot nhỏ cần quyền **Xem kênh + Gửi tin nhắn** ở kênh đó. Tắt: `TEASE_ENABLED=false`.
+
 ## Cơ chế rời phòng (để biết khi cần gỡ lỗi)
 
 - Bot nhỏ chỉ rời khi bot chính **đã vắng rồi quay lại và ở trong phòng liên tục** `STABLE_MS` (45 giây). Bot chính chưa về thì nó giữ phòng mãi. Mỗi 5 giây nó còn đối chiếu lại voice state của bot chính trong cache (phòng khi lỡ mất sự kiện).

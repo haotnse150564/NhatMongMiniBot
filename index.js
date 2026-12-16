@@ -149,8 +149,8 @@ async function release(reason) {
   if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
   if (banter.wasActive()) await banter.waitGap(); // đã tám chuyện: câu chịu thua cũng cách câu chốt của bot chính >= 30s
   if (state.seenMainLeft) await say(client, banter.isVisit() ? 'visitEnd' : 'concede', { context: () => waitMainLine({ since: state.mainSince }, 2000) }); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
-  // Ghé chơi xong thì trêu ké 1 người đang ngồi voice. Để sau câu chào để bot chính không tưởng đây là câu đáp của mình.
-  if (banter.isVisit()) await tease(client, { guildId, channelId: CHAT_CHANNEL });
+  // Ghé chơi xong thì trêu cả kênh chat chung (TEASE_CHANNEL_ID, mặc định 1472424393215840374). Để sau câu chào; khác kênh với kênh đấu ngai vị nên bot chính không tưởng đây là câu đáp của mình.
+  if (banter.isVisit()) await tease(client, {});
   try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }
   await new Promise((r) => setTimeout(r, 1500));
   try { await client.destroy(); } catch { /* bỏ qua */ } // đăng xuất -> bot hiện offline; tiến trình chờ bot chính tắt service

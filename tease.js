@@ -1,46 +1,50 @@
 'use strict';
-// Bot nhỏ trêu 1 người đang ngồi voice, kiểu em út chọc anh chị. Chỉ 1 lần mỗi lượt "ghé chơi", không ping.
-// ENV: TEASE_ENABLED=false để tắt; TEASE_SKIP_IDS = ID những người không muốn bị trêu (cách nhau dấu phẩy).
+// Bot nhỏ trêu CẢ KÊNH (mọi người) ở kênh chat chung, kiểu em út chọc các anh chị. Chỉ 1 lần mỗi lượt "ghé chơi", không ping ai.
+// Kênh: TEASE_CHANNEL_ID (mặc định 1472424393215840374). Bot nhỏ cần quyền Xem kênh + Gửi tin nhắn ở kênh này.
+// ENV: TEASE_ENABLED=false để tắt; có GEMINI_API_KEY thì câu trêu do AI viết mới mỗi lần (CHAT_AI=false để tắt AI), lỗi/quá 5s thì dùng câu có sẵn.
+const ai = require('./ai');
+
+const DEFAULT_CHANNEL = '1472424393215840374';
 const LINES = [
-  '{u} ơi, ngồi voice im re vậy, mic để làm cảnh hả? 🤭',
-  'Em bắt quả tang {u} đang ngồi voice nha. Khai mau, đang làm gì đó?',
-  '{u} ơi, em mới ngủ dậy mà thấy còn ở đây, không định đi uống nước hả?',
-  'Suỵt… {u} đang tập trung lắm, để em phá cái: bí bo bí bo! 📣',
-  '{u} ơi, đố biết em đang nghĩ gì? Sai rồi, em chưa nghĩ gì hết á!',
-  'Em đi ngang qua thấy {u}, chọc một cái rồi chạy đây. Hihi!',
-  '{u} ơi, ngồi lâu vậy lưng còn thẳng không đó? Em hỏi thăm thiệt mà!',
-  'Nghe đồn {u} hứa bao em trà sữa. Ai đồn hả? Em đồn đó!',
-  '{u} ơi, cười một cái đi rồi em tha cho đi làm tiếp!',
-  'Em chấm {u} làm người trông voice chăm nhất hôm nay. Phần thưởng là… một tràng vỗ tay 👏',
+  'Mọi người ơi, em mới ngủ dậy mà thấy kênh im re, cả nhà đồng loạt đi tu hết rồi hả? 🤭',
+  'Em điểm danh nha: ai đang online mà làm lơ em thì tự giác khai! 📣',
+  'Nghe đồn trong kênh này có người hứa bao em trà sữa. Ai đồn hả? Em đồn đó!',
+  'Cả bang ngồi im như tượng, em đi ngang qua chọc một cái rồi chạy đây. Hihi!',
+  'Mọi người ơi, đố biết em đang nghĩ gì? Sai hết rồi, em chưa nghĩ gì á!',
+  'Em chấm điểm cả kênh hôm nay: hiền thì có, siêng nói chuyện thì… cho 0 điểm nha 😝',
+  'Suỵt… cả nhà đang tập trung lắm, để em phá cái: bí bo bí bo! 📣',
+  'Ai đang đọc tin này mà không trả lời em thì em ghi sổ nha. Sổ em dày lắm đó!',
+  'Mọi người ngồi lâu vậy lưng còn thẳng không đó? Đứng dậy vươn vai cái đi, em hỏi thăm thiệt mà!',
+  'Cười một cái đi cả nhà, em tha cho rồi em đi ngủ tiếp! 😴',
 ];
 const off = (v) => /^(0|false|no|off)$/i.test(String(v || '').trim());
 
-// Người thật đang ở voice (bỏ bot, phòng AFK, người đã xin miễn).
-async function candidates(guild, env) {
-  const skip = new Set(String(env.TEASE_SKIP_IDS || '').split(/[\s,]+/).filter(Boolean));
-  const ids = [...guild.voiceStates.cache.values()]
-    .filter((v) => v.channelId && v.channelId !== guild.afkChannelId && !skip.has(v.id))
-    .map((v) => v.id);
-  // Xáo rồi hỏi Discord từng người tới khi gặp người thật (không cần intent GuildMembers).
-  ids.sort(() => Math.random() - 0.5);
-  for (const id of ids.slice(0, 10)) {
-    const m = await guild.members.fetch(id).catch(() => null);
-    if (m && !m.user.bot) return id;
+const SYSTEM = 'Bạn là bot nhỏ tên "Tiểu Mộng" của bang game Nhất Mộng (kiếm hiệp), đóng vai em út nghịch ngợm. '
+  + 'Hãy viết ĐÚNG 1 câu ngắn (tối đa 25 từ, tiếng Việt, tối đa 1 emoji) trêu cả kênh chat nói chung, gọi là "mọi người"/"cả nhà"/"cả bang". '
+  + 'Trêu vui, dễ thương, không công kích cá nhân, không chê ngoại hình, không tục, không tag ai, không dùng @everyone/@here. Chỉ trả về câu đó, không giải thích.';
+
+function clean(text) {
+  const t = String(text || '').replace(/@(everyone|here)/gi, '').replace(/<@[!&]?\d+>/g, '').replace(/\s+/g, ' ').trim();
+  return t && t.length <= 300 ? t : '';
+}
+
+async function pickLine(env, rng) {
+  if (ai.aiEnabled(env)) {
+    const text = clean(await ai.generate({ system: SYSTEM, user: 'Viết câu trêu mọi người trong kênh ngay bây giờ.' }, { env }));
+    if (text) return text;
   }
-  return '';
+  return LINES[Math.floor(rng() * LINES.length)];
 }
 
 // Trả true nếu đã trêu. Không bao giờ ném lỗi.
-async function tease(client, { guildId, channelId, env = process.env, rng = Math.random } = {}) {
+async function tease(client, { channelId, env = process.env, rng = Math.random } = {}) {
   try {
     if (off(env.TEASE_ENABLED) || off(env.CHAT_ENABLED)) return false;
-    const guild = client.guilds.cache.get(guildId);
-    if (!guild) return false;
-    const id = await candidates(guild, env);
-    if (!id) return false;
-    const channel = await client.channels.fetch(channelId);
-    const line = LINES[Math.floor(rng() * LINES.length)];
-    await channel.send({ content: line.replace('{u}', `<@${id}>`), allowedMentions: { parse: [] } });
+    const id = String(channelId || env.TEASE_CHANNEL_ID || DEFAULT_CHANNEL).trim();
+    const channel = await client.channels.fetch(id);
+    if (!channel || typeof channel.send !== 'function') return false;
+    const line = await pickLine(env, rng);
+    await channel.send({ content: line, allowedMentions: { parse: [] } });
     return true;
   } catch (e) {
     console.warn('Không trêu được:', e && e.message ? e.message : e);
@@ -48,4 +52,4 @@ async function tease(client, { guildId, channelId, env = process.env, rng = Math
   }
 }
 
-module.exports = { tease, LINES };
+module.exports = { tease, LINES, DEFAULT_CHANNEL };
