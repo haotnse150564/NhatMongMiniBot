@@ -100,6 +100,20 @@ bot chính (tin THƯỜNG, câu kết) ──▶ bot nhỏ chào cuối bằng k
 
 Khi xong lượt ghé chơi, bot nhỏ chào cuối rồi **trêu mọi người 1 câu** ở kênh chat chung `1472424393215840374` (`tease.js`; đổi kênh bằng `TEASE_CHANNEL_ID`). Câu trêu nói chung cả kênh, không tag ai, không ping. Có `GEMINI_API_KEY` thì AI viết câu mới mỗi lần, không có/lỗi thì lấy 1 trong 10 câu có sẵn. Bot nhỏ cần quyền **Xem kênh + Gửi tin nhắn** ở kênh đó. Tắt: `TEASE_ENABLED=false`.
 
+### Giọng nói (đọc to trong phòng voice)
+
+**Mặc định bot nhỏ CHỈ NÓI trong voice, không đăng chữ ra kênh nào** (`MINI_TEXT_CHAT=true` để đăng thêm chữ như bản cũ). Phòng không có người thật thì im hẳn. Bot chính vẫn đăng chữ bình thường; vì bot nhỏ không còn đăng chữ nên bot chính không đọc được lời bot nhỏ để đáp lại, nó vẫn nói tiếp theo kịch bản của nó.
+
+Mỗi câu bot nhỏ định nói (câu đáp (câu đáp lúc tám chuyện, câu chào cuối, câu trêu cả kênh) được **đọc to bằng giọng nữ dễ thương** ngay trong phòng voice nó đang ngồi (`VOICE_HOME_CHANNEL_ID`) — `tts.js`.
+
+- Dùng **Gemini TTS** (cùng `GEMINI_API_KEY`), giọng mặc định `Leda` (trẻ trung). Gemini lỗi thì thử Google TTS (cần gói `ffmpeg-static`, đã khai báo ở `optionalDependencies`); cả hai lỗi thì chỉ gửi chữ như cũ.
+- Chỉ đọc khi phòng treo có **ít nhất 1 người thật** (không tính bot nhỏ, bot chính, bot khác). Phòng chỉ có bot thì im lặng, không tốn quota.
+- Tiếng tạo sẵn song song với lúc gửi chữ nên 2 thứ gần như cùng lúc. Câu chào cuối và câu trêu được đợi đọc xong (tối đa ~25s) rồi bot nhỏ mới rời phòng; câu tám chuyện đọc nền, không chặn nhịp 30s.
+- Không thêm quyền gì mới: bot nhỏ vốn đã ở trong phòng với quyền Connect; cần thêm quyền **Speak** ở phòng treo.
+- ENV tuỳ chọn: `TTS_ENABLED=false` (tắt), `TTS_VOICE` (đổi giọng, vd `Zephyr` sáng, `Achernar` mềm), `TTS_MODEL` (danh sách model, thử lần lượt), `TTS_STYLE` (lời dặn giọng đọc), `TTS_MAX_CHARS` (mặc định 280).
+- **Thử giọng ngay:** đặt ENV `TTS_SELFTEST=true` trên service bot nhỏ, deploy, rồi tự vào ngồi phòng treo — bot nhỏ nói 1 câu thử (log báo `🔊 TTS_SELFTEST`). Thử xong xoá biến này.
+- Test: `node testTts.js` (có trong `npm test`). Phần phát tiếng thật trong Discord cần nghe thử khi bot nhỏ được gọi lên.
+
 ## Cơ chế rời phòng (để biết khi cần gỡ lỗi)
 
 - Bot nhỏ chỉ rời khi bot chính **đã vắng rồi quay lại và ở trong phòng liên tục** `STABLE_MS` (45 giây). Bot chính chưa về thì nó giữ phòng mãi. Mỗi 5 giây nó còn đối chiếu lại voice state của bot chính trong cache (phòng khi lỡ mất sự kiện).

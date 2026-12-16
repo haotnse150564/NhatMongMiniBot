@@ -1,4 +1,5 @@
 'use strict';
+process.env.MINI_TEXT_CHAT = 'true'; // các test cũ kiểm chứng việc đăng chữ; chế độ chỉ-voice có test riêng ở testTts.js
 process.env.CHAT_ICONS = process.env.CHAT_ICONS || 'off'; // test cũ so khớp đúng câu chữ -> tắt icon; test icon bật riêng bằng iconEnv
 // Test luồng thật của index.js (bot nhỏ) với discord.js / @discordjs/voice giả — không cần token/mạng. Chạy: node testIndex.js
 const assert = require('assert');
@@ -82,9 +83,10 @@ const tickRelease = () => intervals.filter((i) => i.ms === 5_000).forEach((i) =>
     handlers.msg(mainMsg('Hết giờ chơi rồi nhóc, đi ngủ lại đi nha, lần sau chị gọi tiếp!', false));
     await sleep(400); tickRelease(); await sleep(60);
     await sleep(500);
-    assert.strictEqual(chatSent.length, nPre + 1, 'chào cuối 1 câu');
+    assert.strictEqual(chatSent.length, nPre + 2, 'chào cuối 1 câu + 1 câu trêu cả kênh (tease.js)');
+    assert(require('./tease').LINES.includes(chatSent[nPre + 1]) && !/<@/.test(chatSent[nPre + 1]), 'câu trêu cả kênh lấy từ kho tease, không tag ai');
     assert(chatMod.LINES.visitEnd[persona].includes(chatSent[nPre]), 'chào cuối lấy từ kho visitEnd (không phải câu chịu thua ngai vị)');
-    assert(chatFlags[chatFlags.length - 1] !== 4096, 'chào cuối là tin thường');
+    assert(chatFlags[nPre] !== 4096, 'chào cuối là tin thường');
     assert(Date.now() - tDone >= 145, 'chào cuối cách câu kết >= GAP');
     await sleep(2000);
     assert(connection === null && destroyed, 'chào cuối xong thì rời phòng + đăng xuất');

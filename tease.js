@@ -3,6 +3,7 @@
 // Kênh: TEASE_CHANNEL_ID (mặc định 1472424393215840374). Bot nhỏ cần quyền Xem kênh + Gửi tin nhắn ở kênh này.
 // ENV: TEASE_ENABLED=false để tắt; có GEMINI_API_KEY thì câu trêu do AI viết mới mỗi lần (CHAT_AI=false để tắt AI), lỗi/quá 5s thì dùng câu có sẵn.
 const ai = require('./ai');
+const tts = require('./tts');
 
 const DEFAULT_CHANNEL = '1472424393215840374';
 const LINES = [
@@ -40,11 +41,14 @@ async function pickLine(env, rng) {
 async function tease(client, { channelId, env = process.env, rng = Math.random } = {}) {
   try {
     if (off(env.TEASE_ENABLED) || off(env.CHAT_ENABLED)) return false;
+    const textOn = /^(1|true|yes|on)$/i.test(String(env.MINI_TEXT_CHAT || '').trim()); // mặc định chỉ nói trong voice, không đăng chữ
     const id = String(channelId || env.TEASE_CHANNEL_ID || DEFAULT_CHANNEL).trim();
-    const channel = await client.channels.fetch(id);
-    if (!channel || typeof channel.send !== 'function') return false;
+    const channel = textOn ? await client.channels.fetch(id) : null;
+    if (textOn && (!channel || typeof channel.send !== 'function')) return false;
     const line = await pickLine(env, rng);
-    await channel.send({ content: line, allowedMentions: { parse: [] } });
+    const audio = tts.prepare(client, line, { env }); // tạo tiếng song song với việc gửi chữ
+    if (textOn) await channel.send({ content: line, allowedMentions: { parse: [] } });
+    await tts.speak(client, line, { env, audio }); // đọc to trong phòng voice (không ném lỗi); đợi xong rồi bot nhỏ mới rời phòng
     return true;
   } catch (e) {
     console.warn('Không trêu được:', e && e.message ? e.message : e);

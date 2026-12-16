@@ -13,6 +13,7 @@ const { decideRelease } = require('./logic');
 const { say, noteMainLine, noteMainMessage, waitMainLine } = require('./chat');
 const banter = require('./banter');
 const { tease } = require('./tease');
+const tts = require('./tts');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const HOME = String(process.env.VOICE_HOME_CHANNEL_ID || '').trim();
@@ -69,8 +70,26 @@ async function ensureInRoom() {
   });
   await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
   if (!state.joinedAt) log(`✅ Đã vào phòng voice ${HOME} — giữ chỗ cho bot chính.`);
+  const firstJoin = !state.joinedAt;
   state.joinedAt = state.joinedAt || Date.now();
   maybeVictory();
+  if (firstJoin) startSelfTest();
+}
+
+// THỬ GIỌNG NHANH: đặt ENV TTS_SELFTEST=true rồi vào ngồi phòng treo -> bot nhỏ vào phòng và nói 1 câu thử (đợi tối đa 5 phút cho tới khi có người thật trong phòng).
+// Chỉ để kiểm tra tiếng; xong thì xoá ENV này. Lỗi gì cũng bỏ qua, không ảnh hưởng việc giữ phòng.
+function startSelfTest() {
+  if (!/^(1|true|yes|on)$/i.test(String(process.env.TTS_SELFTEST || '').trim())) return;
+  const startedAt = Date.now();
+  const attempt = async () => {
+    if (state.released) return;
+    let ok = false;
+    try { ok = await tts.speak(client, 'Alo alo, em là Tiểu Nhất đây. Cả nhà nghe rõ em nói không nè?', { env: process.env }); } catch { /* bỏ qua */ }
+    if (ok) return log('🔊 TTS_SELFTEST: đã nói câu thử trong phòng.');
+    if (Date.now() - startedAt < 5 * 60 * 1000) setTimeout(attempt, 5_000).unref();
+    else log('🔇 TTS_SELFTEST: không nói được (phòng không có người thật, thiếu GEMINI_API_KEY hoặc quyền Speak) — xem log lỗi Gemini/phát tiếng phía trên.');
+  };
+  setTimeout(attempt, 3_000).unref();
 }
 
 async function tick() {

@@ -14,11 +14,14 @@
 
 const ai = require('./ai');
 const topics = require('./topics');
+const tts = require('./tts'); // đọc to câu vừa chat trong phòng voice (tts.js)
 
 const PERSONAS = ['tinhNghich', 'daiTy', 'kieuNu'];
 const PERSONA_LABEL = { tinhNghich: 'cô gái tinh nghịch', daiTy: 'đại tỷ', kieuNu: 'tiểu thư kiêu ngạo' };
 const MY_OFFSET = 1; // bot chính dùng offset 0
 const SEND_TIMEOUT_MS = 4000;
+// Mặc định bot nhỏ CHỈ NÓI trong voice, không đăng chữ ra kênh chat. MINI_TEXT_CHAT=true để đăng cả chữ như bản cũ.
+const textEnabled = (env = process.env) => /^(1|true|yes|on)$/i.test(String(env.MINI_TEXT_CHAT || '').trim());
 const DEFAULT_CHANNEL = '1561280823947169893';
 
 const LINES = {
@@ -299,16 +302,23 @@ async function say(client, slot, opts = {}) {
     if (!pickLine(slot, opts)) return false;
     said.add(slot);
     const useAi = Boolean(opts.generate) || ai.aiEnabled(env);
+    let spoken = null; // câu đã gửi + file tiếng tạo sẵn (song song với việc gửi chữ)
+    const textOn = textEnabled(env);
     const work = (async () => {
-      const channel = await client.channels.fetch(channelId);
-      if (!channel || typeof channel.send !== 'function') return false;
+      const channel = textOn ? await client.channels.fetch(channelId) : null;
+      if (textOn && (!channel || typeof channel.send !== 'function')) return false;
       const { text } = await composeLine(slot, opts, env);
       if (!text) return false;
-      await channel.send({ content: withIcon(text, personaOf(opts.now, opts.offset), { env: opts.iconEnv, rng: opts.rng }), ...replyParts(opts.replyToId || latestMainMessageId()) });
+      const audio = opts.speak === false ? null : tts.prepare(client, text, { env });
+      if (textOn) await channel.send({ content: withIcon(text, personaOf(opts.now, opts.offset), { env: opts.iconEnv, rng: opts.rng }), ...replyParts(opts.replyToId || latestMainMessageId()) });
+      spoken = { text, audio };
       return true;
     })();
     const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(false), opts.timeoutMs || (useAi ? TOTAL_TIMEOUT_MS : SEND_TIMEOUT_MS)); });
-    return await Promise.race([work, timeout]);
+    const sent = await Promise.race([work, timeout]);
+    // Đọc to trong phòng voice. Đợi đọc xong (tối đa ~25s) vì sau câu chào cuối bot nhỏ sẽ rời phòng; lỗi gì cũng bỏ qua.
+    if (sent && spoken && spoken.audio) await tts.speak(client, spoken.text, { env, audio: spoken.audio });
+    return sent;
   } catch (error) {
     console.warn(`Không chat được câu "${slot}":`, error && error.message ? error.message : error);
     return false;
@@ -332,13 +342,17 @@ async function sayBanter(client, opts = {}) {
     if (!/^\d{5,}$/.test(channelId) || !pickLine(slot, opts)) return '';
     const useAi = Boolean(opts.generate) || ai.aiEnabled(env);
     let sentText = '';
+    const textOn = textEnabled(env);
     const work = (async () => {
-      const channel = await client.channels.fetch(channelId);
-      if (!channel || typeof channel.send !== 'function') return;
+      const channel = textOn ? await client.channels.fetch(channelId) : null;
+      if (textOn && (!channel || typeof channel.send !== 'function')) return;
       const { text } = await composeLine(slot, opts, env);
       if (!text) return;
-      await channel.send({ content: withIcon(text, personaOf(opts.now, opts.offset), { env: opts.iconEnv, rng: opts.rng }), ...replyParts(opts.replyToId || latestMainMessageId()), flags: SILENT_FLAG });
-      sentText = text;
+      const audio = opts.speak === false ? null : tts.prepare(client, text, { env });
+      if (textOn) await channel.send({ content: withIcon(text, personaOf(opts.now, opts.offset), { env: opts.iconEnv, rng: opts.rng }), ...replyParts(opts.replyToId || latestMainMessageId()), flags: SILENT_FLAG });
+      sentText = text; // voice-only: vẫn nhớ câu đã nói để lượt sau không lặp
+      // Tám chuyện: đọc to nhưng KHÔNG chặn lượt kế (bot chính còn giữ nhịp 30s/tin).
+      if (audio) tts.speak(client, text, { env, audio }).catch(() => {});
     })();
     const timeout = new Promise((resolve) => { timer = setTimeout(resolve, opts.timeoutMs || (useAi ? TOTAL_TIMEOUT_MS : SEND_TIMEOUT_MS)); });
     await Promise.race([work, timeout]);
@@ -354,7 +368,7 @@ async function sayBanter(client, opts = {}) {
 function resetForTest() { said.clear(); lastMain = { text: '', at: 0 }; lastMainMsg = { id: '', at: 0 }; }
 
 module.exports = {
-  say, sayBanter, SILENT_FLAG, VISIT_FLAG, pickLine, personaOf, vnDayNumber, sanitizeLine, buildPrompts, composeLine,
+  say, sayBanter, textEnabled, SILENT_FLAG, VISIT_FLAG, pickLine, personaOf, vnDayNumber, sanitizeLine, buildPrompts, composeLine,
   noteMainLine, noteMainMessage, latestMainMessageId, latestMainLine, waitMainLine,
   PERSONAS, PERSONA_LABEL, LINES, withIcon, iconsFrom, resetForTest,
   currentTopic, slotSituations, TOPICS: topics.TOPICS,
