@@ -155,6 +155,20 @@ client.on(Events.MessageCreate, (m) => {
   } catch { /* bỏ qua */ }
 });
 
+// LỆNH THỬ GIỌNG: gõ "@minibot test" hoặc "@minibot test <câu muốn đọc>". Tin có tag bot nên đọc được mà không cần Message Content intent.
+client.on(Events.MessageCreate, async (m) => {
+  try {
+    if (!m || !m.guild || !m.author || m.author.bot || !m.mentions.users.has(client.user.id)) return;
+    const hit = String(m.content || '').replace(/<@!?\d+>/g, '').trim().match(/^test(?:\s+([\s\S]+))?$/i);
+    if (!hit) return;
+    const say1 = (content) => m.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
+    if (state.released || !getVoiceConnection(m.guild.id)) return await say1('Em chưa ở trong phòng voice.');
+    if (m.member?.voice?.channelId !== HOME) return await say1(`Vào phòng <#${HOME}> rồi gõ lại nha.`);
+    const ok = await tts.speak(client, hit[1] || 'Alo alo, em là Tiểu Nhất đây. Nghe rõ em không nè?', { env: process.env });
+    await say1(ok ? '🔊 Em nói xong rồi đó.' : '🔇 Không phát được, xem Deploy Logs của minibot (GEMINI_API_KEY, quyền Speak, TTS có đang tắt không).');
+  } catch (error) { console.warn('Lỗi lệnh test giọng:', msg(error)); }
+});
+
 client.on(Events.VoiceStateUpdate, (_old, next) => {
   if (state.released || next.id !== MAIN_BOT_ID) return;
   noteMain(next.channelId === HOME);
