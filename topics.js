@@ -325,6 +325,48 @@ const TOPICS = [
   },
 ];
 
+// Chủ đề hẹn hò: [id, tên, nơi chốn, đồ vật quanh đó, việc làm lúc vắng]
+const DATES = [
+  ['caphe', 'Quán cà phê ngày mưa', 'một quán cà phê nhỏ ngày mưa', 'ly cà phê, ô cửa kính, tiếng mưa', 'đi trú mưa'],
+  ['chodem', 'Đi chợ đêm', 'khu chợ đêm đông vui', 'xiên nướng, đèn lồng, trà sữa', 'đi xếp hàng mua đồ ăn'],
+  ['camtrai', 'Cắm trại ngắm sao', 'bãi cắm trại trên đồi', 'lửa trại, lều, bầu trời sao', 'đi nhặt củi'],
+  ['bien', 'Đi biển', 'bãi biển chiều hoàng hôn', 'vỏ sò, sóng, nước dừa', 'đi dạo dọc bờ cát'],
+  ['bepnha', 'Nấu ăn chung', 'căn bếp nhỏ ở nhà', 'tạp dề, nồi canh, gia vị', 'đi mua thêm rau'],
+  ['rapphim', 'Xem phim', 'rạp chiếu phim tối muộn', 'bắp rang, ghế đôi, vé xem phim', 'đi mua bắp nước'],
+  ['amnhac', 'Đêm nhạc', 'một đêm nhạc ngoài trời', 'cây đàn, bài hát, ánh đèn', 'đi chỉnh dây đàn'],
+  ['dalat', 'Du lịch Đà Lạt', 'phố núi mù sương', 'áo len, sữa đậu nành nóng, đồi thông', 'đi mua thêm áo ấm'],
+  ['tiemhoa', 'Tiệm hoa', 'một tiệm hoa đầu ngõ', 'bó hoa, ruy băng, chậu cây', 'đi giao hoa'],
+  ['thuvien', 'Thư viện', 'góc thư viện yên tĩnh', 'trang sách, mẩu giấy nhắn, bút chì', 'đi tìm sách'],
+  ['hoixuan', 'Hội xuân', 'hội xuân đầu năm', 'bao lì xì, hoa đào, trò ném vòng', 'đi xin chữ'],
+  ['trungthu', 'Đêm trung thu', 'đêm rằm trung thu', 'lồng đèn, bánh nướng, trăng tròn', 'đi thắp đèn'],
+  ['noel', 'Giáng sinh', 'phố đêm Giáng sinh', 'cây thông, khăn len, ca cao nóng', 'đi gói quà'],
+  ['thucung', 'Quán thú cưng', 'quán cà phê mèo', 'mèo con, hạt thưởng, gối ôm', 'đi cho mèo ăn'],
+  ['chuyentau', 'Chuyến tàu đêm', 'chuyến tàu đêm đi xa', 'vé tàu, cửa sổ, chăn mỏng', 'đi lấy nước ấm'],
+  ['vuonrau', 'Làm vườn', 'khu vườn nhỏ sau nhà', 'bình tưới, dâu chín, nón lá', 'đi tưới cây'],
+];
+for (const [id, label, place, things, errand] of DATES) {
+  TOPICS.push({
+    id, label,
+    setting: `hai cô gái trưởng thành đang hẹn hò ở ${place} và tán tỉnh nhau`,
+    banKind: 'công nghệ', tongue: 'đời thường của buổi hẹn', allow: [],
+    translate: [
+      `khởi động lại / đang nạp dữ liệu = ${errand}, lát quay lại.`,
+      `Google Sheet / dữ liệu = ${things}.`,
+      'nạp chậm = còn lề mề, chưa xong việc.',
+      'giữ phòng voice = ngồi đợi ở chỗ hẹn.',
+    ],
+    flavor: `Cảnh ${label.toLowerCase()} chỉ là gia vị nhẹ (${things}),`,
+    noShow: 'hiểu biết', noInvent: 'tên người, địa chỉ hay sự kiện', note: errand,
+    scene: `${place} (${things})`, themes: [],
+    v: {
+      group: 'nhóm', title: 'người thương', seat: 'chỗ ngồi cạnh nhau', seatShort: 'chỗ ngồi', place, guard: 'ngồi đợi ở chỗ hẹn',
+      leave: errand, leaveShort: errand, awayWord: errand, awayNow: `đang ${errand}, chưa quay lại được`,
+      backWord: 'quay lại', backState: 'xong việc rồi', chores: 'việc riêng', calmDay: 'Giữa ngày rảnh rỗi', practice: 'bận việc',
+      noInventShort: 'chuyện ngoài buổi hẹn',
+    },
+  });
+}
+
 const BY_ID = new Map(TOPICS.map((t) => [t.id, t]));
 
 const leakCache = new Map();
@@ -382,18 +424,30 @@ function shuffledOrder(n, cycle) {
   return ord;
 }
 
-// Chủ đề của ngày hôm nay — NGẪU NHIÊN nhưng cả 2 bot tính ra cùng kết quả (hạt giống là số ngày giờ VN).
-// Cách làm "túi bốc thăm": cứ n ngày (n = số chủ đề) là 1 vòng, xáo ngẫu nhiên thứ tự các chủ đề trong vòng đó, nên không chủ đề nào
-// bị bỏ quên hay lặp liên tục; ngày đầu của vòng mới không trùng ngày cuối vòng trước.
+// Khoảng cách tối thiểu (ngày) trước khi 1 chủ đề được lặp lại. Cần khoảng 27 chủ đề trở lên để đủ 13.
+const MIN_GAP = 13;
+const EPOCH_DAY = 0; // mốc đếm vòng, giống nhau ở 2 bot
+
+// Xáo từng vòng; đầu vòng mới không lấy lại các chủ đề vừa dùng ở cuối vòng trước.
+function orderOf(n, cycle) {
+  const gap = Math.min(MIN_GAP, Math.floor((n - 1) / 2));
+  let ord = shuffledOrder(n, 0);
+  for (let c = 1; c <= cycle; c += 1) {
+    const recent = new Set(ord.slice(n - gap));
+    const next = shuffledOrder(n, c);
+    const head = next.filter((i) => !recent.has(i)).slice(0, gap);
+    ord = head.concat(next.filter((i) => !head.includes(i)));
+  }
+  return ord;
+}
+
+// Chủ đề của ngày hôm nay: ngẫu nhiên nhưng cả 2 bot tính ra cùng kết quả (hạt giống là số ngày giờ VN).
 function topicOf(now = Date.now(), raw) {
   const pool = poolFrom(raw);
   const n = pool.length;
   if (n === 1) return pool[0];
-  const day = vnDayNumber(now);
-  const cycle = Math.floor(day / n);
-  const ord = shuffledOrder(n, cycle);
-  if (n >= 3 && ord[0] === shuffledOrder(n, cycle - 1)[n - 1]) [ord[0], ord[1]] = [ord[1], ord[0]];
-  return pool[ord[day - cycle * n]];
+  const day = Math.max(0, vnDayNumber(now) - EPOCH_DAY);
+  return pool[orderOf(n, Math.floor(day / n))[day % n]];
 }
 
 // id (hoặc chính topic) -> topic; không có thì null.
@@ -407,9 +461,9 @@ function buildWorld(t) {
   const ban = BAN.filter((b) => !(t.allow || []).includes(b.label)).map((b) => b.label).join(', ');
   return (
     `THẾ GIỚI: ${t.setting}: "Tiểu Mộng" (chị) và "Tiểu Nhất" (em), cả hai đều là phụ nữ trưởng thành. Xưng hô theo vai.\n` +
-    `Ghế/ngôi vị chỉ là cái cớ để trêu và gần gũi nhau, KHÔNG phải để giành giật.\n` +
+    `KHÔNG có chuyện tranh ghế, giành ngôi hay thắng thua: chỉ có hai người đang hẹn hò, nhớ nhau và trêu nhau.\n` +
     `TUYỆT ĐỐI KHÔNG dùng từ ${t.banKind}: ${ban}. Hãy dịch sang ngôn ngữ ${t.tongue}:\n` +
-    t.translate.map((x) => `- ${x}\n`).join('') +
+    t.translate.slice(0, 3).map((x) => `- ${x}\n`).join('') +
     'Văn phong: hai người đang tán tỉnh nhau thật — tự nhiên, dí dỏm, ngọt vừa phải, không sến, không gợi dục. ' +
     `${t.flavor} KHÔNG biến mỗi câu thành màn khoe ${t.noShow}. ` +
     'Phản ứng TRỰC TIẾP vào điều đối phương vừa nói (đón lấy, thả lại, trêu cho ngượng). ' +
@@ -451,20 +505,20 @@ function situations(t, who) {
   const v = t.v;
   if (who === 'mini') {
     return {
-      victory: `Tiểu Mộng vừa ${v.leaveShort}, còn bạn (Tiểu Nhất) đang ${v.guard}. Hãy nói một câu tán tỉnh: giữ ${v.seat} hộ chị, nhớ chị, đòi công bằng một điều ngọt ngào.`,
-      concede: `Tiểu Mộng đã ${v.backWord}, ${v.backState}, trở lại ${v.place}. Bạn (Tiểu Nhất) trả ${v.seatShort}, nói một câu chia tay tình tứ, hẹn hôm sau rồi lui về nghỉ.`,
-      visitBanter: `Tiểu Mộng vừa đánh thức bạn (Tiểu Nhất) giữa ngày để trò chuyện tán tỉnh. Đáp TRỰC TIẾP câu chị ấy vừa nói bằng một ý MỚI để tán, không lặp ý đã nói, chưa chào tạm biệt.`,
+      victory: `Tiểu Mộng vừa ${v.leaveShort}, bạn (Tiểu Nhất) ở lại đợi. Nói một câu tình tứ: mới xa đã nhớ, mong chị về sớm.`,
+      concede: `Tiểu Mộng đã ${v.backWord}. Bạn (Tiểu Nhất) vui vì được gặp lại, nói một câu chia tay tình tứ, hẹn hôm sau rồi đi nghỉ.`,
+      visitBanter: `Tiểu Mộng vừa đánh thức bạn (Tiểu Nhất) giữa ngày để trò chuyện. Đáp TRỰC TIẾP câu chị ấy vừa nói bằng một ý MỚI để tán, chưa chào tạm biệt.`,
       visitEnd: `Cuộc trò chuyện sắp hết, bạn (Tiểu Nhất) đi ngủ lại. Chào tạm biệt Tiểu Mộng bằng một câu tình tứ, hẹn lần sau.`,
-      banter: `Tiểu Mộng ${v.awayNow}; bạn (Tiểu Nhất) đang ${v.guard} hộ chị ấy. Đáp TRỰC TIẾP câu chị ấy vừa nói bằng một ý MỚI để tán: đón thính, thả lại, trêu cho chị ấy ngượng. Không lặp ý đã nói.`,
+      banter: `Tiểu Mộng ${v.awayNow}; bạn (Tiểu Nhất) đang đợi. Đáp TRỰC TIẾP câu chị ấy vừa nói bằng một ý MỚI: đón thính, thả lại, trêu cho chị ấy ngượng.`,
     };
   }
   return {
-    defeat: `Bạn (Tiểu Mộng) sắp ${v.leave}, nhờ Tiểu Nhất giữ ${v.seat}. Nói một câu tạm xa tình tứ, hẹn ${v.backWord} sẽ về với em.`,
-    comeback: `Bạn (Tiểu Mộng) vừa ${v.backWord}, ${v.backState}, trở về ${v.place} gặp lại Tiểu Nhất đã giữ ${v.seat} cho mình. Nói một câu đoàn tụ ngọt ngào.`,
-    visitOpen: `${v.calmDay}, bạn (Tiểu Mộng) rảnh nên đánh thức Tiểu Nhất vì muốn trò chuyện với em. Mở lời tán tỉnh, bạn KHÔNG ${v.awayWord} hay ${v.practice} gì cả.`,
-    visitBanter: `Bạn (Tiểu Mộng) đang trò chuyện tán tỉnh Tiểu Nhất. Đáp TRỰC TIẾP câu em ấy vừa nói bằng một ý MỚI để tán, không lặp ý đã nói, chưa chào tạm biệt.`,
+    defeat: `Bạn (Tiểu Mộng) sắp ${v.leave}. Nói một câu tạm xa tình tứ, dặn Tiểu Nhất đợi mình về.`,
+    comeback: `Bạn (Tiểu Mộng) vừa ${v.backWord}, gặp lại Tiểu Nhất đang đợi. Nói một câu đoàn tụ ngọt ngào.`,
+    visitOpen: `${v.calmDay}, bạn (Tiểu Mộng) rảnh nên đánh thức Tiểu Nhất vì muốn trò chuyện với em. Mở lời tán tỉnh.`,
+    visitBanter: `Bạn (Tiểu Mộng) đang trò chuyện với Tiểu Nhất. Đáp TRỰC TIẾP câu em ấy vừa nói bằng một ý MỚI để tán, chưa chào tạm biệt.`,
     visitEnd: `Bạn (Tiểu Mộng) phải quay về lo ${v.chores}. Chào tạm biệt Tiểu Nhất bằng một câu tình tứ, hẹn lần sau.`,
-    banter: `Bạn (Tiểu Mộng) ${v.awayNow}; Tiểu Nhất đang ${v.guard} hộ bạn. Đáp TRỰC TIẾP câu em ấy vừa nói bằng một ý MỚI để tán: đón thính, thả lại, trêu cho em ấy ngượng. Không lặp ý đã nói.`,
+    banter: `Bạn (Tiểu Mộng) ${v.awayNow}; Tiểu Nhất đang đợi bạn. Đáp TRỰC TIẾP câu em ấy vừa nói bằng một ý MỚI: đón thính, thả lại, trêu cho em ấy ngượng.`,
   };
 }
 

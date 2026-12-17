@@ -27,42 +27,42 @@ const DEFAULT_CHANNEL = '1561280823947169893';
 const LINES = {
   victory: {
     tinhNghich: [
-      'Chị đi rồi, em giữ chỗ cho nè. Ghế còn hơi ấm của chị, em không nỡ rời luôn á! 🥺',
-      'Em ngồi ghế của chị đây, muốn đòi lại thì ngồi sát vào em nha~',
-      'Chị cứ đi đi, em trông chỗ cho. Tiền công là một cái nắm tay đó, hihi!',
+      'Chị mới đi có chút xíu mà em nhớ rồi nè, về lẹ nha! 🥺',
+      'Em đợi ở đây nè, về thì ngồi sát vào em nha~',
+      'Chị cứ đi đi, em đợi được. Tiền công là một cái nắm tay đó, hihi!',
     ],
     daiTy: [
-      'Ngươi cứ đi. Chỗ này ta giữ, cả phần nhớ ngươi ta cũng giữ luôn.',
-      'Ghế của ngươi giờ ở trong tay ta. Muốn lấy lại thì đến gần đây mà lấy.',
+      'Ngươi cứ đi. Ta ở đây, phần nhớ ngươi ta giữ lấy.',
+      'Muốn biết ta nhớ ngươi bao nhiêu thì về gần đây mà hỏi.',
       'Yên tâm mà đi. Ta chờ được, nhưng đừng bắt ta chờ lâu.',
     ],
     kieuNu: [
-      'Hứ, bổn tiểu thư giữ chỗ hộ thôi nha, không phải vì nhớ ngươi đâu!',
-      'Đi nhanh rồi về đi! Ghế này ngồi một mình chán chết, hừ!',
-      'Bổn tiểu thư chịu trông ghế cho ngươi là phúc ba đời của ngươi đó!',
+      'Hứ, bổn tiểu thư đợi cho vui thôi nha, không phải vì nhớ ngươi đâu!',
+      'Đi nhanh rồi về đi! Ngồi một mình chán chết, hừ!',
+      'Bổn tiểu thư chịu đợi ngươi là phúc ba đời của ngươi đó!',
     ],
   },
   concede: {
     tinhNghich: [
-      'Chị về rồi nè! Em trả ghế, nhưng giữ lại trái tim chị làm tiền cọc nha~ 💕',
-      'Ghế trả chị đó, còn em thì chị muốn giữ luôn cũng được á. Mai gặp nha!',
+      'Chị về rồi nè! Em đi ngủ, nhưng giữ lại trái tim chị làm tiền cọc nha~ 💕',
+      'Gặp được chị là vui rồi, chị muốn giữ em luôn cũng được á. Mai gặp nha!',
       'Chị về là em yên tâm đi ngủ rồi. Nhớ mơ thấy em đó!',
     ],
     daiTy: [
-      'Ngươi về rồi, ta trả chỗ. Còn thứ ta lấy của ngươi thì không trả đâu.',
+      'Ngươi về rồi, ta yên tâm. Thứ ta lấy của ngươi thì không trả đâu.',
       'Về là tốt. Ta đi đây, tối nay nhớ nghĩ đến ta một chút.',
-      'Trả ghế cho ngươi. Lần sau chừa chỗ bên cạnh cho ta.',
+      'Ta đi nghỉ đây. Lần sau chừa chỗ bên cạnh cho ta.',
     ],
     kieuNu: [
-      'Hừ, trả ghế đó! Mà ngươi về trễ vậy làm người ta lo, à không, ai thèm lo!',
+      'Hừ, về rồi đấy à! Ngươi về trễ vậy làm người ta lo, à không, ai thèm lo!',
       'Bổn tiểu thư đi đây. Không được nhớ ta quá... ít quá cũng không được!',
-      'Ghế của ngươi đó. Mai nhớ tìm ta, ta chỉ cho phép mỗi ngươi thôi!',
+      'Ta đi nghỉ đây. Mai nhớ tìm ta, ta chỉ cho phép mỗi ngươi thôi!',
     ],
   },
   banter: {
     tinhNghich: [
       'Chị cứ từ từ, em ngồi đây tập sẵn câu khen chị lúc chị về nè~',
-      'Ghế êm lắm, mà thiếu chị ngồi cạnh thì cũng hơi trống á.',
+      'Ở đây vui lắm, mà thiếu chị ngồi cạnh thì cũng hơi trống á.',
       'Chị nói chuyện với em nhiều vậy, coi chừng em tưởng chị mê em đó nha!',
       'Em vừa nghĩ ra một điều hay lắm: chị về sớm thì em nói cho nghe.',
       'Chị thả thính vậy là em đỏ mặt rồi, bắt đền đi!',
