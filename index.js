@@ -12,6 +12,7 @@ const { joinVoiceChannel, getVoiceConnection, VoiceConnectionStatus, entersState
 const { decideRelease } = require('./logic');
 const { say, noteMainLine, noteMainMessage, waitMainLine } = require('./chat');
 const banter = require('./banter');
+const cooldown = require('./cooldown');
 const { tease } = require('./tease');
 const tts = require('./tts');
 
@@ -124,11 +125,21 @@ function noteMain(inRoom) {
 
 // Bot chính đã rời phòng và bot nhỏ đang giữ phòng -> hả hê 1 câu (chỉ 1 lần mỗi lần chạy).
 let victorySaid = false;
+let quietRun = false; // true = lần này bot chính chỉ đi nói ở phòng khác và bot nhỏ vừa chat chưa lâu -> bỏ cả câu hả hê lẫn câu chịu thua
 function maybeVictory() {
   if (victorySaid || state.released || !state.joinedAt || state.mainInRoom || !state.seenMainLeft || banter.isVisit()) return; // lượt "ghé chơi": bot chính chỉ chớp rớt kết nối thì không hả hê
   victorySaid = true;
-  // Bot chính nói câu "thua hiệp này" ngay trước khi thoát nên tin có thể tới trễ hơn sự kiện voice 1 chút -> đợi tối đa 1.5s để đáp đúng lời nó.
-  say(client, 'victory', { context: () => waitMainLine({ since: state.joinedAt, maxAgeMs: 3 * 60 * 1000 }) }).catch(() => {});
+  (async () => {
+    // Bot chính nói câu "thua hiệp này" ngay trước khi thoát nên tin có thể tới trễ hơn sự kiện voice 1 chút -> đợi tối đa 1.5s để đáp đúng lời nó.
+    const mainLine = await waitMainLine({ since: state.joinedAt, maxAgeMs: 3 * 60 * 1000 });
+    // Có câu của bot chính = reset/deploy (kịch bản chính) -> chat như thường. Không có = bot chính chỉ đi nói ở phòng khác -> áp cooldown.
+    if (!mainLine && (await cooldown.isCooling(client))) {
+      quietRun = true;
+      log(`🤫 Bot chính chỉ đi nói ở phòng khác và mình mới chat chưa tới ${Math.round(cooldown.cooldownMs() / 60000)} phút — giữ phòng im lặng.`);
+      return;
+    }
+    await say(client, 'victory', { context: () => mainLine });
+  })().catch(() => {});
 }
 
 // Phòng hờ lỡ mất sự kiện VoiceStateUpdate: đối chiếu lại với cache voice state của server mỗi vòng kiểm tra.
@@ -181,7 +192,7 @@ async function release(reason) {
   log(`👋 Rời phòng và tắt: ${reason}.`);
   if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
   if (banter.wasActive()) await banter.waitGap(); // đã tám chuyện: câu chịu thua cũng cách câu chốt của bot chính >= 30s
-  if (state.seenMainLeft) await say(client, banter.isVisit() ? 'visitEnd' : 'concede', { context: () => waitMainLine({ since: state.mainSince }, 2000) }); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
+  if (state.seenMainLeft && !quietRun) await say(client, banter.isVisit() ? 'visitEnd' : 'concede', { context: () => waitMainLine({ since: state.mainSince }, 2000) }); // chịu thua 1 câu trước khi đi (tối đa ~4 giây, không bao giờ ném lỗi); vẫn đang ở phòng trong lúc nói
   // Ghé chơi xong thì trêu cả kênh chat chung (TEASE_CHANNEL_ID, mặc định 1472424393215840374). Để sau câu chào; khác kênh với kênh đấu ngai vị nên bot chính không tưởng đây là câu đáp của mình.
   if (banter.isVisit()) await tease(client, {});
   try { const c = guildId && getVoiceConnection(guildId); if (c) c.destroy(); } catch { /* bỏ qua */ }

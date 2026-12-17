@@ -100,7 +100,7 @@ const tickRelease = () => intervals.filter((i) => i.ms === 5_000).forEach((i) =>
   assert(connection && !destroyed && chatSent.length === 0, 'chưa reset thì không rời, không chat');
 
   // Bot chính rời phòng (reset) -> bot nhỏ hả hê đúng 1 câu, KHÔNG rời dù đợi lâu
-  emitMain(false); await sleep(50);
+  emitMain(false); await sleep(1700);
   assert.strictEqual(chatSent.length, 1, 'victory 1 câu');
   emitMain(false); state(false); await sleep(50);
   assert.strictEqual(chatSent.length, 1, 'không nói lại');
